@@ -1,0 +1,19 @@
+# Allow only the native source tree and selected build and test scripts.
+/*
+!/.gitignore
+!/README.md
+!/src/
+/src/*
+!/src/*.cs
+!/src/*.cpp
+!/src/*.h
+!/src/*.hpp
+!/src/*.inc
+!/src/*.toml
+!/src/*.rsp
+!/src/die.ico
+!/dev.ps1
+!/test-standalone.ps1
+!/verify-portable.ps1
+!/package_native.py
+!/Prepare-Source.ps1

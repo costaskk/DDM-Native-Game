@@ -1,0 +1,167 @@
+"""Package the independently tested local build. Never include player files."""
+import re
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from hashlib import sha256
+
+root=Path("lab/isolated/bin")
+log=Path("lab/isolated/lab/arena-ui.txt")
+assert "Native duel completed, save restored." in log.read_text()
+assert sha256((root/'RulesV5.dll').read_bytes()).hexdigest()=='9376f43388084543cf9553f33e5041d70292f6f28ca5bb4f9330a9477a90c58f'
+assert sha256((root/'RulesV4.dll').read_bytes()).hexdigest()=='7bfe4fd27372c741dc6695d6d342a5621ca48c9777072ea6fe88ba353d21920c'
+assert sha256((root/'RulesV3.dll').read_bytes()).hexdigest()=='16e97532e359ab6d1e825b71dd5b94bd2bc385fcb9381a74989fae925d6849ca'
+assert sha256((root/'RulesV2.dll').read_bytes()).hexdigest()=='1464b23d0b4e97a810f8f62efd774deba3136608802fcebd79180784919d8e64'
+assert 'title defense, 12 staff pages' in log.read_text()
+assert '24 career cups in mixed order, 97 scripted rewards' in log.read_text()
+assert '24 bracket fixtures' in log.read_text()
+assert '102 full CPU rival matches' in log.read_text()
+assert 'champion and audio mixing verified' in log.read_text()
+assert len(list((root/'Audio').glob('*.wav')))==64
+for table,n in [('Native',360),('ArenaCards',360),('Shop',360),('Dialogue',102),('Scenes',14),('Staff',12),('Sculpts',287)]:
+    assert len((root/(table+'.tsv')).read_text(encoding="utf-8-sig").splitlines())==n
+checks=(log.parent/'sculpt-checks.tsv').read_text(encoding="utf-8-sig").splitlines()
+assert len(checks)==331 and len({r.split("\t")[2] for r in checks})==331
+assert all(int(r.split("\t")[1])>0 for r in checks)
+assert len(set(sha256(p.read_bytes()).digest() for p in (root/'Figures').glob('*.portrait.png')))==26
+out=Path('NativeDuel-portable.zip')
+files=['NativeDuel.exe','Crests.pack','Dice.tsv','Arena.dll','RulesV3.dll','RulesV3.tsv','RulesV2.dll','RulesV2.tsv','SDL2.dll','Codex.tsv','Abilities.tsv','Native.tsv','ArenaCards.tsv','Shop.tsv','Dialogue.tsv','RulesV5.dll','RulesV5.tsv','Winner.png','Confetti.png','RulesV4.dll','RulesV4.tsv','Staff.tsv','Credits.png','Counter.png','Grandpa0.png','Grandpa1.png','Grandpa2.png','Grandpa3.png','King0.png','King1.png','King2.png','King3.png','Prize0.png','Prize1.png','Prize2.png','Scenes.tsv','Court0.png','Court1.png','Court2.png','Sculpts.tsv','Starter.tsv','Events.tsv','Rivals.tsv']
+files.extend('Audio/'+p.name for p in Path('Game/Audio').iterdir() if p.suffix in ('.wav','.tsv'))
+files.extend(f'Rivals/{i}.png' for i in range(1,103))
+for line in Path('Game/Native.tsv').read_text(encoding="utf8").splitlines():
+    i=line.split('\t')[0]
+    files.append(f'Art/{i}.art.jpg')
+    if Path(f'Game/Art/{i}.mesh').exists():files.extend([f'Art/{i}.mesh',f'Art/{i}.skin.png'])
+files.extend('Figures/'+p.name for p in Path("Game/Figures").iterdir() if p.suffix in ('.png','.fig','.jpg'))
+files.extend('Arenas/'+p.name for p in Path('Game/Arenas').iterdir() if p.suffix=='.jpg')
+files.extend('Arenas/Custom/'+p.name for p in Path('Game/Arenas/Custom').iterdir() if p.suffix.lower() in ('.jpg','.jpeg','.png'))
+calls=[p.name for p in Path('Game/Voices/Announcer').iterdir() if re.fullmatch(r'\d+\.wav',p.name)]
+assert len(calls)==351
+files.extend('Voices/Announcer/'+n for n in calls);files.extend(['Voices/README.txt','Sounds/README.txt','SummonSound/README.txt'])
+files.extend('Sounds/Creatures/'+n+'.wav' for n in ('ember','wyvern','thunder','hydra','stone','dread','seal','aura','servo','cleave','snarl','pulse','bellow','chirp'))
+readme="""Dungeon Dice Monsters    /    Native Duel
+Workshop Edition 1.0.0 for Windows x64
+
+Extract the entire folder to a writable location. Open NativeDuel.exe.
+Requires Windows with .NET Framework 4.8. No ROM, BIOS or network required.
+Keep the accompanying game files together. Use a fresh folder when updating.
+
+The game opens on the main menu. F11 or Alt+Enter switches full screen.
+Settings holds display, board view, table, dice pictures, battle scenes,
+computer player, sound, look and attack voices. Everything there is
+remembered. Look switches between Classic and Anime, which draws figures,
+boards and effects with ink lines and flat colour. Your own clips in the
+SummonSound, Voices and Sounds folders play during summons and attacks. The README in each
+explains the names. A computer announcer is available and off by default. The computer
+player is Sharp or Relaxed.
+
+When a duel ends, the result shows the figure of the duel and the totals.
+Choose Rematch, Change dice or Main menu. Space replays the last battle.
+A finished duel leaves Continue duel. Its save is kept as
+Saves/Native.finished.sav.
+
+The Dice library shows a live 3D figure for all 360 dice, sorted into 56
+Original entries (21 supplied meshes and 35 reconstructions) and 304 other figures. Filter by type or level, search
+by name or number, and play each attack, summon or defeat.
+
+The full board fills the screen. When it is time to roll, the dice screen
+opens by itself, the dice are thrown and the board returns. Press F or the
+touchpad for all options, or to look at the board before rolling. Pause,
+then Board, returns to the layout with a side panel.
+
+Press V or Create from setup for the Sound room. Select any track or cue.
+D or Triangle opens the Anime jukebox. Left/right changes series.
+Enter or Cross plays your local file or opens YouTube in your browser.
+See Jukebox/README.txt for filenames. Anime songs and personal clips are
+not bundled. All game modes work offline.
+M or R3 cycles volume. Space stops playback. Escape returns to setup.
+
+Press C or L3 for Campaign. Start with 15 dice and 200 G. Use Space or
+Square to cycle through Active pool, Grandpa's Shop, Collection and Sell dice.
+Only spares with a sale price can be sold. Confirm twice.
+Q/E change pages. Confirm a purchase twice. Select an active slot and a
+spare to equip it between tournaments. Press D or Triangle for events.
+Win matches for dice and shop progress. Each cup pays gold at the final.
+Play the five preliminaries in any order to open each final. Win all six
+for the next circuit. New Era is available from the beginning. Defeat
+rivals to unlock career exhibitions. Workshop guests are unlocked.
+Each circuit's first final win plays the credits. Replay with C or L3.
+After clearing the first three circuits, Yami arrives every fourth cup win
+(excluding a first circuit clear). V or Create also opens a title duel. In scenes, Enter advances, Space skips an introduction or
+pauses credits, and Escape goes back or skips. The scenes use original
+rival dialogue and staff text with new staging and timing.
+Progress saves to Saves/Career.sav. Pause to save mid-round.
+The campaign uses adapted progression and rewards. Legacy campaign saves
+remain separate. Some costs, timings and card stats are provisional.
+
+Suspended matches from the last four independent releases keep their own
+rules until the match ends. Retain all the included DLLs and tables.
+
+Press F or click the touchpad in the pool, die picker or shop to inspect
+a figure. Arrows rotate and zoom. Q/E cycle, Enter previews a summon,
+Space previews an attack, D previews defeat, and Escape returns.
+These previews have no effect on a duel.
+
+Attacks, guards, counters, direct hits and defeats play as short battle
+scenes. Enter or Escape skips one. Space or D speeds it up. Pause, then
+Battle scenes, chooses Full, Fast, Brief or Off. The choice is remembered.
+
+In Free Duel, choose one of ten pools or replace individual dice. Q and E switch sides.
+Use Space in setup to toggle CPU or shared local play. Enter selects.
+Select a checked die to clear its slot, then select another die.
+Roll three dice. Matching Summon levels allow a six-tile placement.
+During placement, move the unfolded die with the arrows, D-pad or left
+stick. Q/E or L1/R1 rotate it. Space or Square cycles legal patterns at
+the star or snaps back to the nearest legal square. D or Triangle previews
+the suggested placement. Enter or Cross places it. Escape or Circle cancels.
+Gold tiles are legal. Red tiles cannot be confirmed. All six tiles must
+be empty and touch your path or Lord along at least one edge as a group.
+Up and down browse orders. Left and right change targets.
+In battle, Space rolls, skips the summon, or ends your turn during orders.
+D delegates one action to the computer. V switches 3D and flat views.
+Press P for pause or Escape for back. Choose Save and return home before exiting.
+Free Duel saves to Saves/Native.sav. Tournament saves to Saves/Tournament.sav.
+D or Triangle in setup opens tournaments with your Azure dice. Use Q/E or
+L1/R1 to switch circuits. Space or Square toggles single rival challenges.
+Each event has four rounds. Progress saves between rounds. Use pause to
+save mid-round. Rival challenges are exhibitions without saves or prizes.
+Opponent pools use supported dice. Prizes are recorded as points.
+This extracted copy has its own save folder.
+
+Arena, on the Free Duel setup screen, changes the table and each Monster
+Lord statue. Nine tables, your own pictures and five statues. The choice is remembered.
+
+Controller equivalents
+D-pad or left stick    Browse
+Cross                  Confirm or skip animation
+Circle                 Back
+Square                 Context action
+Triangle               Suggested action
+Create                 Switch view
+Options                Pause or start Free Duel from setup
+Touchpad click         Inspect figure, or board options in a duel
+L3                     Campaign from setup
+R3 or M                Cycle volume, including mute
+L1 and R1              Change edited side or target, rotate placement
+
+Includes 360 playable dice, original music and sound effects, a native
+campaign and 24 tournaments. 329 dice use articulated stylized figures
+with shared body plans, 21 have supplied meshes and 10 use individual item models.
+See Notices for sources. A software 3D renderer is
+available if Windows cannot draw the board. Set DDM_SOFTWARE=1 to force it.
+"""
+tracks=re.findall(r'\{"([^"]+)","([^"]+)","([^"]+)","((?:DM|GX)-0\d)"\}',Path('src/Sound.cs').read_text(encoding="utf-8"))
+assert len(tracks)==len({t[3] for t in tracks})==10
+guide="Place your own MP3, WAV, M4A or WMA files here. Example: DM-01.mp3\nWithout a local file the game opens the video in your browser.\n\n"
+guide+=''.join(f'{stem}  {title} ({artist})  https://www.youtube.com/watch?v={video}\n' for title,artist,video,stem in tracks)
+with ZipFile(out,'w' ,compression=ZIP_DEFLATED,compresslevel=5) as z:
+    for name in files:
+        p=root/name
+        assert p.stat().st_mtime<=log.stat().st_mtime and p.read_bytes()==(Path('Game')/name).read_bytes(),name
+        z.write(p,'NativeDuel/'+name)
+    for name in ['SDL2.txt','Figures.md']:z.write('Game/Notices/'+name,'NativeDuel/Notices/'+name)
+    z.writestr('NativeDuel/README.txt',readme)
+    z.writestr('NativeDuel/Jukebox/README.txt',guide)
+with ZipFile(out) as z:
+    assert z.testzip() is None
+    assert not any(n.lower().endswith(('.gba','.sav','.bin','.bak','.log')) for n in z.namelist())
+    print(len(z.namelist()),'files verified',out.stat().st_size,'bytes',sha256(out.read_bytes()).hexdigest())
