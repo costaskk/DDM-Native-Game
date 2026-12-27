@@ -38,8 +38,21 @@ calls=[p.name for p in Path('Game/Voices/Announcer').iterdir() if re.fullmatch(r
 assert len(calls)==351
 files.extend('Voices/Announcer/'+n for n in calls);files.extend(['Voices/README.txt','Sounds/README.txt','SummonSound/README.txt'])
 files.extend('Sounds/Creatures/'+n+'.wav' for n in ('ember','wyvern','thunder','hydra','stone','dread','seal','aura','servo','cleave','snarl','pulse','bellow','chirp'))
+# Pin the six distributed clips so local replacements cannot leak into public builds.
+pack={
+    'SummonSound/EN/72.wav':'0449e4d79c91a92d5f41faf26c0ff1106c0b6d26118d5fc922a4c1be946875ac',
+    'SummonSound/EN/133.wav':'2e1ee91a47a167b483a91a9af7afd7c7de4269b83fe639614499a539e033a30a',
+    'SummonSound/JA/1.wav':'273894778dbd1fcb92b111273019eceb8bb67b239ed7a902dd5c171468ef4afb',
+    'SummonSound/JA/133.wav':'4648f1932df4c92fad872dfb96c60b8dd1f0a41b9d5d9d2fddcae8f9c7361dde',
+    'Sounds/1.mp3':'c6021537bc9ad618a62036cacfee6caff17d5922fb3e2eb750c6814de6bc6178',
+    'Sounds/133.wav':'9d8c8ceb0bcb524fb4458a2492121998dcf2f73556f88b4de6dbc46776300abf',
+}
+for clip,digest in pack.items():
+    if sha256((root/clip).read_bytes()).hexdigest()!=digest:
+        raise ValueError('Restore the release copy of '+clip)
+    files.append(clip)
 readme="""Dungeon Dice Monsters    /    Native Duel
-Workshop Edition 1.0.0 for Windows x64
+Workshop Edition 1.0.1 for Windows x64
 
 Extract the entire folder to a writable location. Open NativeDuel.exe.
 Requires Windows with .NET Framework 4.8. No ROM, BIOS or network required.
@@ -70,9 +83,10 @@ then Board, returns to the layout with a side panel.
 
 Press V or Create from setup for the Sound room. Select any track or cue.
 D or Triangle opens the Anime jukebox. Left/right changes series.
-Enter or Cross plays your local file or opens YouTube in your browser.
-See Jukebox/README.txt for filenames. Anime songs and personal clips are
-not bundled. All game modes work offline.
+Enter or Cross imports, plays or pauses a recording. The jukebox plays
+offline and skips missing tracks. See Jukebox/README.txt for filenames.
+Four English/Japanese summon clips and two dragon roars are included.
+Anime theme recordings are separate.
 M or R3 cycles volume. Space stops playback. Escape returns to setup.
 
 Press C or L3 for Campaign. Start with 15 dice and 200 G. Use Space or
@@ -151,8 +165,8 @@ available if Windows cannot draw the board. Set DDM_SOFTWARE=1 to force it.
 """
 tracks=re.findall(r'\{"([^"]+)","([^"]+)","([^"]+)","((?:DM|GX)-0\d)"\}',Path('src/Sound.cs').read_text(encoding="utf-8"))
 assert len(tracks)==len({t[3] for t in tracks})==10
-guide="Place your own MP3, WAV, M4A or WMA files here. Example: DM-01.mp3\nWithout a local file the game opens the video in your browser.\n\n"
-guide+=''.join(f'{stem}  {title} ({artist})  https://www.youtube.com/watch?v={video}\n' for title,artist,video,stem in tracks)
+guide="Use Enter or Cross on an empty slot to import audio. MP3, WAV, M4A or WMA.\nAlternatively copy files here, for example DM-01.mp3. Playback is offline.\n\n"
+guide+=''.join(f'{stem}  {title} ({artist})\n' for title,artist,video,stem in tracks)
 with ZipFile(out,'w' ,compression=ZIP_DEFLATED,compresslevel=5) as z:
     for name in files:
         p=root/name

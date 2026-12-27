@@ -18,7 +18,7 @@ Copy-Item -LiteralPath 'Game\Audio' -Destination $bin -Force -Recurse
 Copy-Item -LiteralPath 'Game\Rivals' -Destination $bin -Force -Recurse
 Copy-Item -LiteralPath 'Game\Figures' -Destination $bin -Force -Recurse
 Copy-Item -LiteralPath 'Game\Arenas' -Destination $bin -Force -Recurse
-# Only the calls that come with the game, never the owner's own clips.
+# Only the release voice pack and creature sounds.
 New-Item -ItemType Directory -Force -Path "$bin\Voices","$bin\Sounds" | Out-Null
 Copy-Item -LiteralPath 'Game\Voices\Announcer' -Destination "$bin\Voices" -Force -Recurse
 Copy-Item -LiteralPath 'Game\Voices\README.txt' -Destination "$bin\Voices" -Force
@@ -28,6 +28,10 @@ foreach ($stem in 'ember','wyvern','thunder','hydra','stone','dread','seal','aur
     Copy-Item "Game\Sounds\Creatures\$stem.wav" "$bin\Sounds\Creatures" -Force
 }
 Copy-Item -LiteralPath 'Game\Sounds\README.txt' -Destination "$bin\Sounds" -Force
+foreach ($clip in 'SummonSound/EN/72.wav','SummonSound/EN/133.wav','SummonSound/JA/1.wav','SummonSound/JA/133.wav','Sounds/1.mp3','Sounds/133.wav') {
+    New-Item -ItemType Directory -Force -Path (Split-Path "$bin/$clip") | Out-Null
+    Copy-Item -LiteralPath "Game/$clip" -Destination "$bin/$clip" -Force
+}
 $previousAudioDriver=$env:SDL_AUDIODRIVER
 try {
     $env:SDL_AUDIODRIVER='dummy'

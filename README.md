@@ -2,17 +2,17 @@
 
 A fan-made Windows strategy game. Roll three dice, unfold a path across the board and fight your way to the opposing Monster Lord. Play against the computer or share a PC with another player.
 
-**[Download v1.0.0 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.0.0/DDM-Native-Game-v1.0.0-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
+**[Download v1.0.1 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.0.1/DDM-Native-Game-v1.0.1-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
 
 ## Install and play
 
 1. Use 64-bit Windows 10 or 11 on an Intel or AMD PC with .NET Framework 4.8 or later and a writable local folder. The game uses WPF and includes SDL2. A keyboard is sufficient. A compatible gamepad is optional.
-2. Download `DDM-Native-Game-v1.0.0-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
+2. Download `DDM-Native-Game-v1.0.1-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
 3. Choose **Extract All**. Open the extracted **NativeDuel** folder and run **NativeDuel.exe**. Keep the files together. No installer, BIOS, ROM or internet connection is required to play.
 4. Choose **Free Duel** to try a preset pool. Pick three dice and roll. When two summon crests match in level, choose a die and move its six-square preview. The star marks where the figure will appear.
 5. Find six empty squares with at least one edge touching your path or Lord. Gold indicates a legal placement. Red blocks confirmation. Confirm to unfold the die, then spend crests to move, attack or use abilities.
 
-To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.0.0-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
+To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.0.1-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
 
 ## Modes and progression
 
@@ -48,7 +48,9 @@ During placement, Space also returns an invalid preview to a nearby legal square
 
 From setup press **V**, then **D** in the Sound room. Left/right switches series, up/down selects an opening and Enter plays it. On a controller use Create, Triangle, the D-pad and Cross. Space or Square stops local playback. D returns to game audio.
 
-The ten openings link to the official YouTube channel in your browser. Availability depends on your region and connection. To play your own recordings inside the app, put them in the **Jukebox** folder alongside the executable using the names below. For example, use `Jukebox/DM-01.mp3`. MP3, WAV, M4A and WMA are checked in that order. Playback depends on your Windows media codecs. Browser playback has separate controls.
+Playback is offline. Press Enter or Cross on an empty slot to choose an audio file. The game copies it into **Jukebox** and keeps your original in place. Select the playing track again to pause or resume. Playback advances through the remaining tracks and skips empty slots. Space or Square stops it.
+
+You can also place recordings in **Jukebox** beside the executable using the names below. For example, use `Jukebox/DM-01.mp3`. MP3, WAV, M4A and WMA are checked in that order. Playback depends on your Windows media codecs. The links below identify the songs for reference. The game never opens a browser.
 
 | File stem | Opening | Artist or version |
 |---|---|---|
@@ -63,7 +65,7 @@ The ten openings link to the official YouTube channel in your browser. Availabil
 | GX-04 | [Teardrop](https://www.youtube.com/watch?v=8vRkbpCASo4) | BOWL • Japanese |
 | GX-05 | [Precious Time, Glory Days](https://www.youtube.com/watch?v=aSnMNV2d-ms) | Psychic Lover • Japanese |
 
-The release includes game music, effects, creature cues and an optional computer announcer. Anime recordings and personal voice packs are excluded. See the guides in **SummonSound**, **Voices** and **Sounds** for custom summons, attacks and roars. Choose the character language under Settings.
+The release includes game music, effects, creature cues and an optional computer announcer. The release includes Japanese Blue-Eyes White Dragon, English Red-Eyes Black Dragon, English and Japanese Blue-Eyes Ultimate Dragon summons and both Blue-Eyes roars. Choose Auto for all available lines. A strict language selection skips missing translations. Anime theme recordings are separate. See the guides in **SummonSound**, **Voices** and **Sounds** for custom summons, attacks and roars. Choose the character language under Settings.
 
 ## Saves and troubleshooting
 

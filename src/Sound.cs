@@ -267,7 +267,7 @@ partial class Studio {
         Cue(1);if(InStory||InShot||inspecting){Toast(sound.level==0?"Sound off":"Volume   "+sound.level+"%");return;}
         if(home){if(settingsOpen)SettingsDraw();else HomeDraw();}else if(dressing)DressDraw();else if(shopOpen)ShopDraw();else if(touring)TourDraw();else if(library||swapping)LibraryDraw();else if(setup)SetupDraw();else ArenaDraw();
     }
-    // The catalog contains official links and optional local music. Never download media.
+    // Playback is entirely local. Video IDs are only used by the documentation generator.
     static readonly string[,] openings={
         {"Yu-Gi-Oh! Theme","English • Duel Monsters","5cqTiRoOQbw","DM-01"},
         {"Voice","CLOUD • Japanese","-PG7eyV5soA","DM-02"},
@@ -281,7 +281,8 @@ partial class Studio {
         {"Precious Time, Glory Days","Psychic Lover • Japanese","aSnMNV2d-ms","GX-05"}
     };
     bool animeRoom;
-    int themeCursor;
+    int themeCursor,themePlaying=-1;
+    bool themePaused;
     string themeStatus="";
     System.Windows.Media.MediaPlayer themePlayer;
     static string ThemeFile(int i){
@@ -292,29 +293,48 @@ partial class Studio {
         return null;
     }
     void StopTheme(){
-        var player=themePlayer;themePlayer=null;
+        var player=themePlayer;themePlayer=null;themePlaying=-1;themePaused=false;
         if(player!=null)player.Close();
         themeStatus="";
     }
     void SwitchAlbum(){
         StopTheme();sound.StopPreview();audioPreview=-1;animeRoom=!animeRoom;SoundDraw();
     }
-    void PlayOpening(int index,bool online=false){
-        StopTheme();themeCursor=index;
-        string path=ThemeFile(index);
-        if(online||path==null){
-            try{
-                if(!testing)System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    "https://www.youtube.com/watch?v="+openings[index,2]){UseShellExecute=true});
-                themeStatus="Opened in your browser. Control playback there.";
-            }catch(System.ComponentModel.Win32Exception){themeStatus="Could not open the default browser.";}
-            SoundDraw();return;
+    void ImportOpening(int index){
+        if(testing)return;
+        var dialog=new Microsoft.Win32.OpenFileDialog{
+            Title="Choose audio for "+openings[index,0],
+            Filter="Audio files|*.mp3;*.wav;*.m4a;*.wma",RestoreDirectory=true
+        };
+        if(dialog.ShowDialog(this)!=true)return;
+        string ext=Path.GetExtension(dialog.FileName).ToLowerInvariant();
+        if(!clipKinds.Contains(ext))return;
+        try{
+            Directory.CreateDirectory("Jukebox");
+            File.Copy(dialog.FileName,Path.Combine("Jukebox",openings[index,3]+ext),false);
+            PlayOpening(index);
+        }catch(IOException){themeStatus="Copy failed. Check free space and existing files in Jukebox.";SoundDraw();}
+         catch(UnauthorizedAccessException){themeStatus="The Jukebox folder needs write access.";SoundDraw();}
+    }
+    void PlayOpening(int index){
+        themeCursor=index;
+        if(themePlayer!=null&&themePlaying==index){
+            if(themePaused)themePlayer.Play();else themePlayer.Pause();
+            themePaused=!themePaused;SoundDraw();return;
         }
+        string path=ThemeFile(index);
+        if(path==null){ImportOpening(index);return;}
+        StopTheme();sound.StopPreview();themePlaying=index;
         var player=new System.Windows.Media.MediaPlayer();themePlayer=player;
-        player.MediaEnded+=(a,b)=>{if(themePlayer==player)SoundStop();};
+        player.MediaEnded+=(a,b)=>{
+            if(themePlayer!=player)return;
+            StopTheme();
+            for(int next=index+1;next<openings.GetLength(0);next++)
+                if(ThemeFile(next)!=null){PlayOpening(next);return;}
+            SoundDraw();
+        };
         player.MediaFailed+=(a,b)=>{if(themePlayer==player){StopTheme();themeStatus="Unable to play this file. Try a WAV or MP3.";SoundDraw();}};
         try{
-            themeStatus="Playing   •   "+openings[index,0];
             player.Volume=sound.level/100.0;player.Open(new Uri(path));player.Play();
         }catch(InvalidOperationException){StopTheme();themeStatus="Playback unavailable.";}
         SoundDraw();
@@ -330,16 +350,17 @@ partial class Studio {
                 Fit(stage,openings[i,0],x+60,y+7,18,White,365).IsHitTestVisible=false;
                 Fit(stage,openings[i,1],x+60,y+34,14,Muted,355).IsHitTestVisible=false;
                 string local=ThemeFile(i);
-                Text(stage,local==null?"YouTube ↗":"▶   Local",x+455,y+20,15,local==null?Teal:Gold,110,true).IsHitTestVisible=false;
-                row.ToolTip=local??"Open the official video on YouTube";
+                Text(stage,local==null?"+   Import":i==themePlaying?(themePaused?"Paused":"Playing"):"▶   Ready",x+455,y+20,15,local==null?Teal:Gold,110,true).IsHitTestVisible=false;
+                row.ToolTip=local??"Select an audio file to copy into Jukebox";
             }
         }
         Box(stage,44,542,1190,127,"#DF0C1C30","#47627C",12);
-        Fit(stage,themeStatus==""?"Choose a song to play a local file or open the official video.":themeStatus,67,556,19,White,890);
-        Text(stage,"For in-game playback, put "+openings[themeCursor,3]+".mp3 in the Jukebox folder next to NativeDuel.exe.",67,594,16,Teal);
-        Text(stage,"WAV, M4A and WMA also work with installed Windows codecs. Online videos use your browser volume.",67,625,14,Muted);
-        Button(stage,"Official video  ↗",1008,565,198,44,()=>PlayOpening(themeCursor,true));
-        Glyph(stage,"X",44,710,"Play");Glyph(stage,"S",182,710,"Stop local");Glyph(stage,"O",364,710,"Back");
+        string status=themePlaying<0?"Select a track or import a recording.":(themePaused?"Paused   •   ":"Playing   •   ")+openings[themePlaying,0];
+        Fit(stage,themeStatus==""?status:themeStatus,67,556,19,White,890);
+        Text(stage,"Playback continues through the remaining tracks. Missing recordings are skipped.",67,594,16,Teal);
+        Text(stage,"Import copies an MP3, WAV, M4A or WMA file into Jukebox. Your original stays in place.",67,625,14,Muted);
+        Button(stage,ThemeFile(themeCursor)==null?"Import audio":themePlaying!=themeCursor?"Play":themePaused?"Resume":"Pause",1008,565,198,44,()=>PlayOpening(themeCursor));
+        Glyph(stage,"X",44,710,"Select");Glyph(stage,"S",182,710,"Stop");Glyph(stage,"O",364,710,"Back");
         Glyph(stage,"T",502,710,"Game audio");Glyph(stage,"R3",721,710,"Volume");
         Text(stage,"Arrows   Browse    •    D   Switch album",910,714,15,Muted);
     }
