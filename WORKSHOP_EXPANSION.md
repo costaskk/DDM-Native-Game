@@ -61,7 +61,7 @@ The level bags in 1953607128 give several six-face layouts per level. They do no
 
 ## Illustrated figures and reconstructed models
 
-The eight JSON saves contain 1,176 mesh or bundle references. The nine figures below use separate Figurine_Custom image records. These pictures are the mod standees, with no freestanding 3D mesh found for these names. Game/Prints holds byte copies. The animated versions were sculpted against the pictures. For Magician of Black Chaos the native renderer also fits the mesh and face texture of Dark Magician #32 to a new rig.
+The eight JSON saves contain 1,176 mesh or bundle references. The nine figures below use separate Figurine_Custom image records. These pictures are the mod standees, with no freestanding 3D mesh found for these names. Game/Prints holds byte copies. Eight animated versions use the pictures as references. Slifer now uses a separately supplied GLB. For Magician of Black Chaos the native renderer also fits the mesh and face texture of Dark Magician #32 to a new rig.
 
 | Die | Source label | Workshop save containing this image | Artwork SHA-256 |
 |---|---|---|---|
@@ -74,3 +74,7 @@ The eight JSON saves contain 1,176 mesh or bundle references. The nine figures b
 | 243 | Slifer the Sky Dragon | 3032191543, 401621809 | b1d32e0d31aa5a254ac811293f62fa552e24cd802777b6395550bc479a293f67 |
 | 244 | Obelisk the Tormenter | 3032191543, 401621809 | 4085b821b154e49c45ae8200562cb2eccfc1d16aef89acebdc5e04c528060689 |
 | 245 | Winged Dragon of Ra | 3032191543, 401621809 | a649cbadffe4ea286109edf03dc4b242b68a87f5e3f23cd442021223ae230af6 |
+
+### Slifer the Sky Dragon (243)
+
+The supplied slifer-the-sky-dragon.zip contains source/model.glb (SHA-256 7d74805d192433147b53d441d026d09cd23ba3f04974c127bbcddbc1f5990c52). The runtime preserves 10,329 vertices, 9,994 triangles, the UVs and the embedded 2048 x 2048 color texture in Prints/slifer.mesh and Prints/slifer.skin.png. The GLB has no skeleton or clips. WorkshopForms.cs animates the geometry in model space and tracks the lightning origin. The native renderer uses its own lighting and smooth normals. The separate metallic, roughness and normal maps are unused. The tabletop illustration remains available with V or Create. Older runtimes without the imported pair use the previous sculpt.

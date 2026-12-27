@@ -2,13 +2,15 @@
 
 A fan-made Windows strategy game. Roll three dice, unfold a path across the board and fight your way to the opposing Monster Lord. Play against the computer or share a PC with another player.
 
-**[Download the latest Windows x64 build](https://github.com/costaskk/DDM-Native-Game/releases/latest)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
+**[Download v1.1.1 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.1.1/DDM-Native-Game-v1.1.1-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
 
 ## New in 1.1.1
 
 This release includes nine new standee options and revised 3D models. Magician of Black Chaos uses the supplied Dark Magician face, torso, arms, gloves, hips and boots with a new helmet, armor and staff.
 
-Ra’s wing plates fan out in sequence, Suijin’s fins ripple, and Sanga and Kazejin flex their fingers during attacks. Curse of Dragon has a detailed jaw, Slifer has articulated wing tips, and Obelisk has raised wing ridges.
+Slifer the Sky Dragon now uses an imported 3D mesh with a 2048 × 2048 texture. The jaw, neck, wings and tail move with each attack, and the lightning starts at the moving mouth.
+
+Ra’s wing plates fan out in sequence, Suijin’s fins ripple, and Sanga and Kazejin flex their fingers during attacks. Curse of Dragon has a detailed jaw and Obelisk has raised wing ridges.
 
 In the figure viewer, V or Create switches between the animated model
 and the supplied tabletop standee for Curse of Dragon, Sanga, Kazejin,
@@ -50,12 +52,12 @@ Settings → Soundtrack switches between the original score, scene-based anime m
 ## Install and play
 
 1. Use 64-bit Windows 10 or 11 on an Intel or AMD PC with .NET Framework 4.8 or later and a writable local folder. The game uses WPF and includes SDL2. A keyboard is sufficient. A compatible gamepad is optional.
-2. Download `DDM-Native-Game-v*-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
+2. Download `DDM-Native-Game-v1.1.1-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
 3. Choose **Extract All**. Open the extracted **NativeDuel** folder and run **NativeDuel.exe**. Keep the files together. No installer, BIOS, ROM or internet connection is required to play.
 4. Choose **Free Duel** to try a preset pool. Pick three dice and roll. When two summon crests match in level, choose a die and move its six-square preview. The star marks where the figure will appear.
 5. Find six empty squares with at least one edge touching your path or Lord. Gold indicates a legal placement. Red blocks confirmation. Confirm to unfold the die, then spend crests to move, attack or use abilities.
 
-To verify the archive, run `Get-FileHash .\DDM-Native-Game-v*-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
+To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.1.1-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
 
 ## Modes and progression
 
@@ -85,7 +87,7 @@ Prompts use PlayStation symbols. Button names describe the corresponding positio
 | Cycle volume | M | R3 |
 | Toggle fullscreen | F11 or Alt+Enter | — |
 
-During placement, Space also returns an invalid preview to a nearby legal square. Ra’s wing plates fan out in sequence, Suijin’s fins ripple, and Sanga and Kazejin flex their fingers during attacks. Curse of Dragon has a detailed jaw, Slifer has articulated wing tips, and Obelisk has raised wing ridges.
+During placement, Space also returns an invalid preview to a nearby legal square.
 
 In the figure viewer, arrows rotate and zoom, Q/E cycle dice, Enter previews a summon, Space plays an attack and D shows defeat. C switches English and Japanese character voices.
 

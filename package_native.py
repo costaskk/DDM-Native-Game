@@ -41,6 +41,10 @@ for row in roster:
     stem=row.split('\t')[0]
     assert re.fullmatch('master[0-9]{3}',stem)
     files.extend(['Masters/'+stem+'.mesh','Masters/'+stem+'.skin.png'])
+for name,digest in [('slifer.mesh','94f29643d7ba6bccd325d8808add223aabc52c9b5f73b09cdc15d188f14b56e1'),
+                    ('slifer.skin.png','68e1761a09c9ced142e4bf047ce12620ca5686007ac511259501b3ae3d45f9d9')]:
+    assert sha256((root/'Prints'/name).read_bytes()).hexdigest()==digest
+    files.append('Prints/'+name)
 files.extend('Prints/die'+str(i)+'.png' for i in range(11))
 files.extend('Prints/'+str(i)+'.png' for i in range(371,400))
 files.extend('Prints/stand-'+str(i)+('.jpg' if i in (36,124,171) else '.png')
@@ -73,6 +77,7 @@ for clip,digest in pack.items():
     files.append(clip)
 readme="""Dungeon Dice Monsters    /    Native Duel
 Workshop Edition 1.1.1 for Windows x64
+Includes the supplied Slifer 3D model with native animation.
 
 Extract the entire folder to a writable location. Open NativeDuel.exe.
 Requires Windows with .NET Framework 4.8. No ROM, BIOS or network required.

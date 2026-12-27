@@ -4,6 +4,71 @@ using System.Windows.Media.Media3D;
 
 partial class Studio {
     sealed partial class Carving {
+        // Slifer is one unskinned mesh. Bind in GLB space so coincident UV seams
+        // get identical deformation, and sample the same pose for the lightning.
+        const string skyAsset="Prints/slifer";
+        static GeometryModel3D skySource;
+        bool skyImported;
+        public static bool HasSkyMesh(){
+            return System.IO.File.Exists(skyAsset+".mesh")&&System.IO.File.Exists(skyAsset+".skin.png");
+        }
+        struct SkyJoint {
+            public Point3D p;
+            public double wing,tail,neck,jaw,body;
+            public SkyJoint(Point3D point){
+                p=point;
+                double x=p.X,y=p.Y,z=p.Z,w=Math.Abs(x-.064);
+                wing=Smooth((w-.115)/.205)*Smooth((y+.015)/.157)*Smooth((.195-z)/.179);
+                tail=Smooth((-x-.187)/.304)*Smooth((.105-y)/.162);
+                neck=Smooth((y-.005)/.188)*Smooth((.23-w)/.12)*Smooth((z+.07)/.18);
+                jaw=neck*Smooth((z-.13)/.092)*Smooth((.256-y-.09*(z-.21))/.037);
+                body=Smooth((y+.73)/.89);
+            }
+            public Point3D Sample(double flap,double coil,double nod,double gape,double heave,double thrust,double turn,double fold){
+                double x=p.X,y=p.Y,z=p.Z,s=x<.064?-1:1;
+                if(wing>0){
+                    TurnJoint(ref x,ref z,.064+s*.18,-.034,s*flap,wing);
+                    TurnJoint(ref x,ref y,.064+s*.18,.28,-s*fold,wing);
+                }
+                if(tail>0)TurnJoint(ref z,ref y,-.24,-.08,coil,tail);
+                if(jaw>0)TurnJoint(ref z,ref y,.172,.226,-gape,jaw);
+                if(neck>0){
+                    TurnJoint(ref z,ref y,.042,.185,nod,neck);
+                    TurnJoint(ref x,ref z,.094,.035,turn,neck);
+                }
+                return P(x+body*turn*.19,y+heave*body,z+thrust*(.55*body+.45*neck));
+            }
+        }
+        void SkyMesh(){
+            skyImported=true;
+            if(skySource==null){
+                skySource=(GeometryModel3D)FigureArt(skyAsset).Children[0];
+                skySource.Freeze();
+            }
+            var src=(MeshGeometry3D)skySource.Geometry;
+            var live=new MeshGeometry3D{Positions=src.Positions,Normals=src.Normals,TextureCoordinates=src.TextureCoordinates,TriangleIndices=src.TriangleIndices};
+            root.Children.Add(new GeometryModel3D(live,skySource.Material){BackMaterial=skySource.BackMaterial});
+            var weights=new SkyJoint[src.Positions.Count];
+            for(int i=0;i<weights.Length;i++)weights[i]=new SkyJoint(src.Positions[i]);
+            var points=new Point3D[weights.Length];
+            var socket=new SkyJoint(P(.1,.253,.341));
+            headAt=socket.p;snout=0;jawCount++;
+            joints.Add(q=>{
+                double t=q.clock,f=q.fall,awake=1-f;
+                double flap=(.245*Math.Sin(2.42*t)+.32*q.wind-.41*q.strike)*awake-.73*f;
+                double coil=.24*Math.Sin(1.91*t+.94)*awake+.33*q.strike-.46*f;
+                double nod=.089*Math.Sin(2.24*t)*awake+.22*q.wind-.21*q.strike+.1*q.hit-.42*f;
+                double gape=.37*JawOpen(q)+.025*Math.Sin(2.67*t)*awake;
+                double heave=(.031*Math.Sin(2.42*t-.84)+.074*q.wind-.082*q.hit)*awake-.26*f;
+                double thrust=.162*q.strike-.067*q.wind-.044*q.hit;
+                double turn=.112*Math.Sin(1.44*t)*awake*(1-q.strike);
+                double fold=.068*Math.Sin(2.42*t-.91)*awake+.53*f-.16*q.wind;
+                for(int i=0;i<points.Length;i++)points[i]=weights[i].Sample(flap,coil,nod,gape,heave,thrust,turn,fold);
+                var posed=new Point3DCollection(points);posed.Freeze();live.Positions=posed;
+                headAt=socket.Sample(flap,coil,nod,0,heave,thrust,turn,fold);
+            });
+            Drive(P(0,-.24,0),-6,9,-12);
+        }
         // The small Workshop piece has a long, downward pointed skull, two
         // forked shoulder hooks and a curled, jewelled lower spine.
         // Secondary joints have their own phase so plates and digits settle in sequence.

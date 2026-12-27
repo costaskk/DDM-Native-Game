@@ -54,7 +54,15 @@ partial class Studio {
         foreach(int id in standIds){
             if(!HasStand(id)||Stand(id).Bounds.IsEmpty)throw new Exception("Missing standee "+id);
         }
-        OpenViewer(171);Snapshot("chaos-3d");ViewKeys(16);Snapshot("chaos-print");
+        if(!Carving.HasSkyMesh())throw new Exception("Missing Slifer model");
+          var sky=new Carving(243);
+          var dragon=(MeshGeometry3D)((GeometryModel3D)sky.root.Children[0]).Geometry;
+          if(dragon.Positions.Count!=10329||dragon.TriangleIndices.Count!=29982)throw new Exception("Unexpected Slifer geometry");
+          sky.Move(.3,0,0);var rest=sky.CurrentMuzzle();var pose=dragon.Positions;
+          sky.Move(.3,1,0);
+          if((rest-sky.CurrentMuzzle()).Length<.02||pose==dragon.Positions)throw new Exception("Stationary Slifer");
+          OpenViewer(243);Snapshot("slifer-import");ViewKeys(2);
+          OpenViewer(171);Snapshot("chaos-3d");ViewKeys(16);Snapshot("chaos-print");
         if(!ShowStand(171)||ShowStand(36))throw new Exception("Independent model selector");
         ViewKeys(16);ViewKeys(2);
         foreach(int yaw in new[]{0,55,155,-35}){

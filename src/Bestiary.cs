@@ -22,7 +22,7 @@ partial class Studio {
             // Include topology, positions and materials, excluding the name and catalogue ID.
             unchecked{
                 ulong sum=14695981039346656037UL;
-                if(figure==55||figure==334){
+                if(figure==55||figure==334||skyImported){
                     var posed=new Dictionary<Material,Pile>();Gather(root,Matrix3D.Identity,posed);
                     foreach(var patch in posed.Values)foreach(var p in patch.p)sum=(sum^(uint)(10000*(p.X+2*p.Y+3*p.Z)))*1099511628211UL;
                 }

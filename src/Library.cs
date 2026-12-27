@@ -19,9 +19,9 @@ partial class Studio {
         215,216,217,218,219,220,256,257,258
     };
     bool Original(int id){return FindCard(id).mesh||faithfulModels.Contains(id);}
-    string OriginText(int id){return HasStand(id)?(ShowStand(id)?"MOD STANDEE":"REBUILT 3D"):Original(id)?"ORIGINAL MODEL":"AI INTERPRETATION";}
+    string OriginText(int id){return HasStand(id)?(ShowStand(id)?"MOD STANDEE":id==243&&Carving.HasSkyMesh()?"IMPORTED 3D":"REBUILT 3D"):Original(id)?"ORIGINAL MODEL":"AI INTERPRETATION";}
     string OriginInk(int id){return Original(id)?Gold:Violet;}
-    string OriginNote(int id){return ShowStand(id)?"Illustrated tabletop figure from the mod.":id==171?"Dark Magician mesh adapted for Black Chaos.":FindCard(id).mesh?"Supplied with the Workshop files.":id==55||id==334||id==34?"Adapted from a Workshop mesh.":faithfulModels.Contains(id)?"Rebuilt from the supplied artwork.":FindCard(id).r[4]=="Item"?"Item designed by AI from the die's name and effect.":"Designed by AI from the die's name, type and ability.";}
+    string OriginNote(int id){return ShowStand(id)?"Illustrated tabletop figure from the mod.":id==243&&Carving.HasSkyMesh()?"Supplied Slifer mesh with native animation.":id==171?"Dark Magician mesh adapted for Black Chaos.":FindCard(id).mesh?"Supplied with the Workshop files.":id==55||id==334||id==34?"Adapted from a Workshop mesh.":faithfulModels.Contains(id)?"Rebuilt from the supplied artwork.":FindCard(id).r[4]=="Item"?"Item designed by AI from the die's name and effect.":"Designed by AI from the die's name, type and ability.";}
     static bool artLists; // false shows the 3D models, true the card artwork
     // List tile: the live 3D figure, or the artwork when asked for.
     void Pictured(int id,double x,double y,double w,double h,int radius,Panel into=null){

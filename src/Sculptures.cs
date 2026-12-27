@@ -47,7 +47,8 @@ partial class Studio {
         public Carving(int id){
             part=root;ReadVitals(id);
             coat=id==128||id==203||id==224||id==225||id==243||id==4||id==7?'h':id>=62&&id<=63||id==9?'e':id==8||id==159||id==64?'k':id==120?'s':id==51||id==275||id==314||id==214||id==344?'f':id==115||id==307||id==310?'k':id==288||id==311||id==318||id==320||id==327?'c':id==35||id==80||id==81?'h':carved.Contains(id)&&!designs.ContainsKey(id)&&id!=82&&id!=116&&!(id>=174&&id<=176)&&id!=112&&id!=186&&!(id>=16&&id<=19)?'h':'m';
-            if(id==36)CursedRelic();
+            if(id==243&&HasSkyMesh())SkyMesh();
+            else if(id==36)CursedRelic();
             else if(id==171)ChaosEffigy();
             else if(id==34||id==61||id==99||id==178||id==213||id==352)HeraldDragon(id);
             else if(id==290||id==354||id==356)SwordBearer(id);
@@ -105,7 +106,7 @@ partial class Studio {
             if(id==180)size=1.09/bounds.SizeY;
             else if(kind=="idol"||kind=="tank"||kind=="machine"||id==120)size*=.86;
             root.Transform=new Transform3DGroup{Children={settle,drive,new TranslateTransform3D(0,-bounds.Y,0),new ScaleTransform3D(size,size,size),breath}};
-            if(anime&&id!=55&&id!=334)ToonFigure(root,id+(bare?"b":""));
+            if(anime&&id!=55&&id!=334&&!skyImported)ToonFigure(root,id+(bare?"b":""));
         }
         public void Move(double clock,double strike,double fall){
             Pose(new Beat{clock=clock,wind=Math.Max(0,-strike),strike=Math.Max(0,strike),fall=fall});
