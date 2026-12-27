@@ -24,15 +24,18 @@ void Game::strikes(int i) {
     auto &u = unit[i];
     int range = !live(i) ? u.t.range : u.id == 239 ? 3 : (u.id == 189 || u.id == 268 || u.id == 330) ? 2 : u.t.range;
     bool regular = u.t.attacks < u.t.limit;
-    int pay = live(i) && u.id == 296 ? 0 : 1;
+    int pay = live(i) && u.id == 296 ? 0 : live(i) && u.id == 376 ? 3 : 1;
     if (regular && !u.noLord && lordSafe[1 - active] <= turn && near(u.p, home(1 - active)))
         add({Strike, "Strike Lord", i, -1, home(1 - active), Attack, pay, 1000});
     for (int j = 0; j < Slots; j++) {
         auto &v = unit[j];
         if (!canHit(i, j))
             continue;
-        if (dist(u.p, v.p) > range)
+        if (dist(u.p, v.p) > range) {
+            if (regular && live(i) && (u.id==390 || (u.id==389 && dist(u.p,v.p)<=6)))
+                add({Strike, "Armed shot", i, j, v.p, Attack, u.id==389 ? 3 : 5, 135});
             continue;
+        }
         if (u.id == 239 && u.p / W != v.p / W && u.p % W != v.p % W)
             continue;
         if (!regular) {
@@ -68,7 +71,7 @@ int Game::damage(Clash c, bool guard) const {
     const auto &u = unit[a];
     const auto &v = unit[b];
     int x = u.tribe(), y = v.tribe();
-    int atk = power(a, true), def = guard ? power(b, false) : 0;
+    int atk = c.rocketPower>=0?c.rocketPower:power(a, true), def = guard ? power(b, false) : 0;
     if (live(a) && u.id == 207 && y == 1)
         atk += 20;
     auto f = field();
@@ -99,11 +102,53 @@ int Game::damage(Clash c, bool guard) const {
     }
     return guard ? atk - def : std::max(0, atk - def);
 }
+void Game::rocket(int i){
+    auto &u=unit[i];
+    int s=u.side,d=s?-1:1,steps=0;
+    ++u.t.attacks;
+    while(near(u.p,u.p+d)&&open(u.p+d)){u.p+=d;++steps;}
+    int p=u.p+d, j=near(u.p,p)?at(p):-1;
+    if(p==home(1-s)&&near(u.p,p)){
+        if(lordSafe[1-s]<=turn&&!u.noLord)clashes.push({i,-1,0});
+    }else if(j>=0&&!unit[j].obstacle()){
+        if(unit[j].item()){
+            if(!spellItem(unit[j].id))itemStep(i,j,p);
+            else if(unit[j].side!=s&&steps)kill(j);
+        }else if(unit[j].side!=s){
+            Clash c{i,j,0};c.rocketPower=10*steps;clashes.push(c);
+        }
+    }else{
+        if(j>=0)unit[j].id=367;
+        else if(near(u.p,p)&&!path[p]&&p!=home(s)&&freeSlot()>=0){
+            path[p]=s+1;put(s,367,p);
+        }
+        effectDamage(i,20);
+    }
+}
+void Game::guestKill(int victim,int victor,int actual,bool killed){
+    int s=active;
+    if(live(victor)){
+        auto &u=unit[victor];s=u.side;
+        if(u.id==382&&actual>=10)offer(382,s,victor,u.p,u.serial,actual);
+        if(u.id==380&&killed)offer(380,s,victor,u.p,u.serial);
+    }
+    if(killed&&unit[victim].side!=s)
+        for(int k=0;k<Slots;k++)if(live(k)&&unit[k].side==s&&unit[k].id==375)
+            offer(375,s,k,unit[victim].p,unit[k].serial);
+}
 void Game::defend() {
     auto c = clashes.front();
     int i = c.attacker, j = c.defender;
     auto &u = unit[i];
     int p = j < 0 ? home(actor) : unit[j].p;
+    if(c.decision==372||c.decision==383){
+        int k=damage(c,c.response==Guard)<0?i:j;
+        actor=unit[k].side;
+        bool twin=c.decision==372;
+        add({Commit,twin?"Become Cyber Twin":"Banish both",k,k,unit[k].p,Trap,twin?5:3,60});
+        add({Keep,"Resolve damage",k,k,unit[k].p});
+        return;
+    }
     if (c.decision) {
         actor = damage(c, c.response == Guard) < 0 ? unit[j].side : u.side;
         add({Commit, "Capture instead", i, j, p, Magic, 7, 60});
@@ -128,6 +173,8 @@ void Game::defend() {
             label += " + 10";
         add({Guard, label, i, j, p, Defense, cost, n - m - (live(i) && u.id == 320 ? 10 : 0)});
     }
+    if (live(j) && v.id==381 && u.info().level>=2 && n>0)
+        add({Block,"Phase shift",i,j,p,Defense,2,n+1});
     if (live(j) && n > 0 && (v.id == 282 || v.id == 333))
         add({Block, "Prevent damage", i, j, p, Defense, 3, n + 1});
     if (live(j) && v.id == 183)
@@ -138,7 +185,7 @@ void Game::defend() {
         add({Block, "Reduce by " + to_string(reduction), i, j, p, Defense, reduction / 10,
              std::min(n, reduction)});
     }
-    if (c.mode == 5 || (live(i) && u.id == 296))
+    if (c.mode == 5 || (live(i) && (u.id == 296 || u.id == 372)))
         std::erase_if(menu, [](const Action &a) { return a.currency == Defense && a.price > 0; });
     add({Take, "Take " + to_string(n) + " damage", i, j, p, None, 0, 1});
 }
@@ -175,13 +222,25 @@ void Game::battle(Verb response, int paid) {
     auto &v = unit[b];
     int n = damage(c, response == Guard);
     if (response == Block)
-        n = std::max(0, n - paid * 10);
+        n = v.id==381 ? 0 : std::max(0, n - paid * 10);
     if (v.id == 325 && v.guardTurn == turn && power(a, true) >= 30)
         n = std::min(n, std::max(0, v.hp - 10));
     int victor = n >= 0 ? a : b, victim = n >= 0 ? b : a;
+    auto &fallen=unit[victim];
+    if(!c.decision&&live(victim)&&(fallen.id==372||fallen.id==383)&&
+       std::abs(n)>=fallen.hp&&fallen.shieldUntil<=turn&&fallen.synchronUntil<=turn&&
+       team[fallen.side].bank[Trap]>=(fallen.id==372?5:3)){
+        ask(fallen.id);return;
+    }
+    if((c.decision==372||c.decision==383)&&accept){
+        clashes.pop();
+        if(c.decision==372)evolve(victim,400);
+        else{warp[fallen.p]=true;banish(victim);banish(victor);events="Both banished • Warp Point created";}
+        return;
+    }
     // Goyo replaces lethal damage before graveyard, death or revenge triggers.
     // The defender's selected guard has already been paid for exactly once.
-    if (c.decision != 235 && unit[victor].id == 235 && live(victor) && unit[victim].monster() &&
+    if (!magicLocked() && c.decision != 235 && unit[victor].id == 235 && live(victor) && unit[victim].monster() &&
         std::abs(n) >= unit[victim].hp && allowed(victor, victim) && unit[victim].shieldUntil <= turn &&
         unit[victim].synchronUntil <= turn &&
         team[unit[victor].side].bank[Magic] >= 7) {
@@ -203,6 +262,12 @@ void Game::battle(Verb response, int paid) {
     actual -= unit[victim].hp;
     events = n == 0 ? "No battle damage." : name(victim) + " lost " + to_string(actual) + " HP";
     bool killed = !unit[victim].alive();
+    if(monster)guestKill(victim,victor,actual,killed);
+    if (killed && monster && unit[victor].id==379 && live(victor)){
+        auto &chick=unit[victor];auto &dragon=card(72);
+        chick.id=72;chick.hp=dragon.hp;chick.atk=dragon.atk;chick.def=dragon.def;
+        events+=" • Red-Eyes transformation";
+    }
     if (killed)
         events += " • defeated";
     if (live(a) && response == Guard && u.id == 320 && v.id != 258 && v.alive()) {

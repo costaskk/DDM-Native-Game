@@ -66,6 +66,7 @@ partial class Studio {
                 Line(stage,x+5,y+3,x+37,y+3,next?"#AAFFDC88":"#44D3F9FF",1.3);
                 if(p!=114&&p!=132)Box(stage,x+18,y+18,7,7,"#25FFFFFF",null,3);
             }else if((p%19)%3==0&&(p/19)%3==0)Box(stage,x+19,y+19,4,4,"#415873",null,2);
+            if(!priorRules&&(state[628+p/31]&(1<<(p%31)))!=0)Ring(stage,x+21,y+21,13,Teal,2);
             if(target&&!next)Ring(stage,x+21,y+21,6,Phase==2?"#667CA5":Gold,1.8);
             int k=pieces[p];
             if(p==114||p==132){
@@ -103,7 +104,7 @@ partial class Studio {
         if(!Broad)Fit(stage,NetHint(),32,686,17,White,834);
     }
     string PieceName(int i){
-        int id=Unit(i,0);return Sphere(i)?"Ra • Sphere Mode":id==0?"Departed":id==363?"Ponix Token":id>=364?tokenNames[id-364]:FindCard(id).name;
+        int id=Unit(i,0);return Sphere(i)?"Ra • Sphere Mode":id==0?"Departed":id==400?"Cyber Twin Dragon":id==401?"Insect Token":id==363?"Ponix Token":id>=364&&id<=370?tokenNames[id-364]:FindCard(id).name;
     }
     bool Sphere(int k){return k>=0&&rulesAge<=1&&state[606+k]==1;}
     string StatsLine(int i){return Unit(i,3)+" HP     "+Unit(i,4)+" ATK     "+Unit(i,5)+" DEF";}
@@ -111,7 +112,7 @@ partial class Studio {
     static readonly Dictionary<int,string> v4Text=ReadList("RulesV4.tsv").ToDictionary(r=>int.Parse(r[0]),r=>r[1]);
     static readonly Dictionary<int,string> v3Text=ReadList("RulesV3.tsv").ToDictionary(r=>int.Parse(r[0]),r=>r[1]);
     static readonly Dictionary<int,string> previousText=ReadList("RulesV2.tsv").ToDictionary(r=>int.Parse(r[0]),r=>r[1]);
-    string Rules(int id){return id==363?"On defeat, deal 10 damage to the nearest vulnerable enemy.":id>=364?tokenNames[id-364]:(rulesAge==1?v5Text:rulesAge==2?v4Text:rulesAge==3?v3Text:priorRules?previousText:NativeText)[id];}
+    string Rules(int id){return id==400?"Attack twice per turn. Pay 3 Magic and sacrifice an adjacent Cyber Dragon to become Cyber End Dragon.":id==401?"Insect Queen’s Beast token.":id==363?"On defeat, deal 10 damage to the nearest vulnerable enemy.":id>=364&&id<=370?tokenNames[id-364]:(rulesAge==1?v5Text:rulesAge==2?v4Text:rulesAge==3?v3Text:priorRules?previousText:NativeText)[id];}
     void RollPanel(){
         int n=0,side=state[1],idx=16+side*22;
         for(int i=0;i<15;i++){
@@ -164,8 +165,8 @@ partial class Studio {
         int current=Current,k=Cmd(current,1),id=0;
         if(Phase==4&&Cmd(current,2)>=0&&(state[11]==0||state[2]!=Unit(k,1)))k=Cmd(current,2);
         if(k>=0)id=Unit(k,0);
-        else if(Phase==1&&Cmd(current,0)==1)id=deck[state[1]*15+Cmd(current,6)];
-        else if(Phase==2)id=deck[state[1]*15+state[7]];
+        else if(Phase==1&&Cmd(current,0)==1)id=Cmd(current,6)<0?371:deck[state[1]*15+Cmd(current,6)];
+        else if(Phase==2)id=state[7]<0?371:deck[state[1]*15+state[7]];
         else if(Phase==5){k=state[10];id=k<0?0:Unit(k,0);}
         if(id!=0){
             Face(id,905,145,86,86,8);
@@ -247,12 +248,23 @@ partial class Studio {
         if(!soundRoom||ClipId(audioPreview)!=108)throw new Exception("Cue navigation");
         ArenaKeys(4);ArenaKeys(8);ArenaKeys(16384);ArenaKeys(4096);
         if(!animeRoom||themeCursor!=6)throw new Exception("Anime jukebox navigation");
-        Snapshot("arena-jukebox");ArenaKeys(8);ArenaKeys(2);Silence();
+        Snapshot("arena-jukebox");ArenaKeys(1024);
+        if(themeCursor!=16||SceneTrack(15)!=10)throw new Exception("Soundtrack pages");
+        Snapshot("sound-duel");ArenaKeys(8);ArenaKeys(2);Silence();
         if(soundRoom||!setup)throw new Exception("Audio exit");
         File.WriteAllLines("../lab/figures.tsv",libraryIDs.Select(id=>id+"\t"+(FindCard(id).mesh?"Workshop":FindCard(id).r[4]=="Item"?"Item":Sculpted(id)?"Native":Proxy(FindCard(id),id))));
         foreach(var c in cards.Where(q=>NativeText.ContainsKey(q.id))){
             if(!c.Illustration||Sculpture(c.id).Bounds.IsEmpty)throw new Exception("Missing figure "+c.id);
         }
+        foreach(int id in new[]{400,401}){
+            Action<double,double> motion;
+            var body=Living(id,out motion);
+            if(motion!=null)motion(.6,.5);
+            var activeForm=Perform(id);activeForm.pose(new Beat{strike=.8,clock=.43});
+            if(body.Bounds.IsEmpty||activeForm.root.Bounds.IsEmpty||Rules(id).Length==0)
+                throw new Exception("Workshop transformation "+id);
+        }
+        OpenViewer(371);Snapshot("guest-viewer");ViewKeys(16);Snapshot("guest-print");ViewKeys(2);
         if(Sculpture(999).Bounds.IsEmpty)throw new Exception("Sphere model");
         // Old replays must also resave under the previous version.
         var previousDeck=deck;var previousSchools=(int[])schools.Clone();

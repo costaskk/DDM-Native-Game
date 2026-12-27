@@ -13,7 +13,7 @@ partial class Studio {
     bool career,shopOpen,buyConfirm,briefing,finalChallenge,champion;
     int titleCycle;
     bool CreditsOpen{get{return champion||won[5]>0||won[11]>0||won[17]>0||won[23]>0;}}
-    int[] owned=new int[363],lineup=new int[15],rivalWins=new int[103],rivalLosses=new int[103];
+    int[] owned=new int[400],lineup=new int[15],rivalWins=new int[103],rivalLosses=new int[103];
     int shopTab,shopCursor,exchange=-1,careerSeed,progress,latestReward;
     string shopNote="";
     int Tier{get{return Math.Max(5,Math.Min(100,progress/3));}}
@@ -22,12 +22,16 @@ partial class Studio {
     int NextCup{get{for(int j=0;j<24;j++)if(won[j]==0&&Unlocked(j))return j;return 23;}}
     int Spare(int id){return owned[id]-lineup.Count(x=>x==id);}
     void StoreCareer(List<int> data){
-        data.AddRange(owned);data.AddRange(lineup);data.AddRange(rivalWins);data.AddRange(rivalLosses);
+        data.AddRange(owned.Take(363));data.AddRange(lineup);data.AddRange(rivalWins);data.AddRange(rivalLosses);
         data.AddRange(new[]{careerSeed,progress,latestReward,champion?1:0,(titleCycle<<1)|(finalChallenge?1:0)});
+        if(owned.Skip(371).Any(v=>v!=0)){data.AddRange(owned.Skip(371));data.Add(0x44494345);}
     }
     void LoadCareer(int[] data){
         const int length=363+15+103*2+5;
-        int n=data.Length-length;
+        bool extended=data.Last()==0x44494345;
+        int n=data.Length-length-(extended?30:0);
+        owned=new int[400];
+        if(extended)Array.Copy(data,data.Length-30,owned,371,29);
         if(n<59+bracket.Length)throw new InvalidDataException();
         replay=data.Skip(59+bracket.Length).Take(n-59-bracket.Length).ToArray();
         Array.Copy(data,n,owned,0,363);n+=363;
@@ -45,7 +49,7 @@ partial class Studio {
             int i=rng.Next(pool.Length),j=rng.Next(pool.Length),tmp=pool[i];pool[i]=pool[j];pool[j]=tmp;
         }
         lineup=Numbers(rows[0]).Concat(pool).Take(15).ToArray();
-        owned=new int[363];rivalWins=new int[103];rivalLosses=new int[103];
+        owned=new int[400];rivalWins=new int[103];rivalLosses=new int[103];
         foreach(int id in lineup)owned[id]++;
         SaveTour();
     }
@@ -185,7 +189,7 @@ partial class Studio {
         bool duel=activeCup<0&&won[5]>0&&won[11]>0&&won[17]>0;
         Text(stage,"C A M P A I G N    /    "+(champion?"KING OF GAMES":"DUELIST RECORD"),42,25,14,Teal,0,true);
         Text(stage,shopTab%2==1?"Grandpa’s Shop":shopTab==0?"My dice pool":exchange<0?"Collection":"Choose a spare die",40,50,37,White,0,true,"Georgia");
-        Fit(stage,won.Count(v=>v>0)+" / 24 cups     •     "+owned.Count(n=>n>0)+" / 360 dice",507,39,16,Muted,382);
+        Fit(stage,won.Count(v=>v>0)+" / 24 cups     •     "+owned.Count(n=>n>0)+" / "+libraryIDs.Length+" dice",507,39,16,Muted,382);
         Fit(stage,bank.ToString("N0")+" G     /     Shop tier "+Tier,507,67,18,Gold,335);
         Button(stage,activeCup>=0?"Resume event   ·   D":"Tournament   ·   D",864,39,215,49,ToCircuit,false,true);
         Button(stage,"‹   Back",1093,39,142,49,ShopBack);

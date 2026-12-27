@@ -31,18 +31,21 @@ struct Definition {
 };
 constexpr Definition catalog[] = {
 #include "catalog.inc"
+#include "guests.inc"
+    {400,"Cyber Twin Dragon",4,0,50,30,20,0,{}},
+    {401,"Insect Token",1,2,10,10,10,0,{}},
     {363, "Ponix Token", 1, 2, 10, 0, 10, 0, {}},      {366, "Obstacle", 1, 6, 10, 0, 0, 0, {}},
     {367, "Shelled Ground", 1, 6, 10, 0, 0, 0, {}},    {368, "Crystal Token", 1, 4, 20, 0, 0, 0, {}},
     {369, "Disciple Token", 2, 4, 20, 20, 20, 0, {}},  {370, "Rose Token", 1, 4, 10, 0, 10, 0, {}},
     {364, "Dyna Dude Token", 3, 1, 20, 20, 20, 0, {}}, {365, "Imp Token", 2, 4, 10, 10, 10, 1, {}}};
 inline const Definition &card(int id) {
     static const auto index = [] {
-        array<Definition, 371> table{};
+        array<Definition, 402> table{};
         for (auto d : catalog)
             table[d.id] = d;
         return table;
     }();
-    return index[id >= 0 && id < 371 ? id : 0];
+    return index[id >= 0 && id < 402 ? id : 0];
 }
 // Generate the 64 distinct orientations of the eleven cube nets. Grow a
 // connected patch by folding an orthonormal frame over each candidate edge.
@@ -131,6 +134,7 @@ struct Piece {
     bool copy = false, fusion = false, zombie = false, usedOnce = false;
     bool noLord = false, noStrike = false, noGuard = false, charged = false, pierced = false;
     int synchronUntil = 0, serial = 0;
+    bool gearShield=false;
     int tribe() const { return zombie ? 3 : info().kind; }
     bool alive() const { return hp > 0; }
     bool item() const { return id >= 192 && id <= 201; }
@@ -145,6 +149,7 @@ struct Piece {
 };
 struct Player {
     array<int, 15> deadAt{}, deadTurn{}, returned{};
+    int cyberHand=0;
     int hearts = 3, count = 0;
     array<int, 5> bank{};
     array<int, 15> deck{}, state{}; // available, deployed, graveyard
@@ -173,7 +178,7 @@ enum Verb {
     Commit,
     Keep,
     Protect,
-    AcceptLoss
+    AcceptLoss, StopTarget, AllowTarget
 };
 struct Action {
     Verb verb;
@@ -190,6 +195,7 @@ struct Clash {
     Verb response = Take;
     int paid = 0;
     bool halved = false;
+    int rocketPower=-1;
 }; // -1 targets the opposing Lord
 struct Game {
     uint32_t rng;
@@ -233,6 +239,52 @@ struct Game {
         if (unit[i].alive()) threat({unit[i].side,i,unit[i].serial,0,true,heart,rebate});
     }
     Action waiting{};
+    array<bool,N> warp{};
+    struct ReturnFlight {int side,die,owner;};
+    vector<ReturnFlight> flights;
+    bool returnOffered=false;
+    static bool construct(int id){
+        switch(id){
+            case 371:case 372:case 374:case 385:case 387:case 388:case 400:
+            case 179:case 180:case 240:case 241:case 242:return true;
+            default:return false;
+        }
+    }
+    int summonLevel(int side,int id) const{
+        if(id==371&&!count(371,side))return 2;
+        if(id!=374)return card(id).level;
+        int n=0;
+        for(int k=0;k<15;k++)if(team[side].state[k]==2&&construct(team[side].deck[k]))++n;
+        return std::max(1,4-n/3);
+    }
+    bool magicLocked() const{return count(393)>0;}
+    bool spellItem(int id) const{return id==192||id==195||id==199||id==200;}
+    bool spellMuted(int pos) const{
+        if(magicLocked())return true;
+        for(int k=0;k<Slots;k++)if(unit[k].id==392&&live(k)&&dist(unit[k].p,pos)<=5)return true;
+        return false;
+    }
+    bool beastShield(int i) const{return unit[i].tribe()==2&&count(375,unit[i].side)>0;}
+    void evolve(int i,int id){
+        auto &u=unit[i];auto &c=card(id);
+        u.id=id;u.hp=c.hp;u.atk=c.atk;u.def=c.def;u.maxBonus=0;
+        u.t.limit=id==400?2:1;
+        events=string(c.name)+" at "+square(u.p);
+    }
+    void banish(int i){
+        auto &u=unit[i];
+        if(u.id==385&&live(i))flights.push_back({u.side,u.die,owner(i)});
+        if(u.die>=0)team[owner(i)].state[u.die]=3;
+        u.hp=0;
+    }
+    void rocket(int i);
+    void guestKill(int victim,int victor,int actual,bool killed);
+    bool cancelTarget(const Action &a);
+    bool targetPending=false;
+    Action targeted{};
+    Phase targetPhase=Commands;
+    int targetActor=0,targetSource=-1;
+
     bool summoned = false, answering = false, redo = false, skipCrests = false, noWarriorGuard = false,
          specialRoll = false, hyperRoll = false;
     Phase resumePhase = Commands;
@@ -309,7 +361,7 @@ struct Game {
     int count(int id, int side = -1) const {
         int n = 0;
         for (auto &u : unit)
-            if (u.alive() && !u.copy && u.silence <= turn && u.id == id && (side < 0 || side == u.side))
+            if (u.alive() && !u.copy && u.silence <= turn && (u.id == id || (id==1 && u.id==373)) && (side < 0 || side == u.side))
                 n++;
         return n;
     }
@@ -354,6 +406,10 @@ struct Game {
         if (u.id == 370) return atk ? 0 : 10;
         int kind = u.tribe();
         int n = (atk != u.t.swap ? u.atk : u.def) + (atk ? u.t.extraAtk : u.t.extraDef);
+        if (atk && live(i) && u.id==380) n += std::max(0,(u.info().hp-u.hp)/10)*10;
+        if (atk && kind==0 && u.alive())
+            for (int j=0;j<Slots;j++)
+                if (unit[j].id==378 && live(j) && dist(u.p,unit[j].p)<=3) n+=10;
         if (atk && u.synchronUntil > turn) n += 20;
         if (u.id != 258 && kind < 5) {
             const int boosts[2][5] = {{136, 157, 63, 33, 25}, {96, 40, 52, 27, 139}};
@@ -379,6 +435,7 @@ struct Game {
         unit[i] = Piece{id, side, p, die, c.hp, c.atk, c.def, false, false, 0, 0, {}, {}};
         unit[i].original = side;
         unit[i].serial = ++lastSerial;
+        if(id==400)unit[i].t.limit=2;
         if (side == 1 && rival == 96 && id == 239) {
             unit[i].maxBonus = 10;
             unit[i].hp += 10;
@@ -396,6 +453,7 @@ struct Game {
         auto &u = unit[i];
         if (!u.alive())
             return;
+        if(!combat&&!offered&&beastShield(i))return;
         if (!offered && ((live(i) && u.id == 208 && !combat) || u.shieldUntil > turn || (combat && u.synchronUntil > turn)))
             return;
         u.hp = 0;
@@ -414,6 +472,7 @@ struct Game {
             u.hp -= n;
         else {
             kill(i, combat);
+            if(!combat&&u.alive()&&beastShield(i)){u.hp=std::min(u.hp,10);return;}
             if (u.alive())
                 u.hp = live(i) && u.id == 208 && !combat ? std::max(1, u.hp - n) : std::min(10, u.hp);
         }
@@ -445,6 +504,7 @@ struct Game {
         }
     }
     void add(Action a) {
+        if(a.currency==Magic&&a.price>0&&magicLocked())return;
         if (a.price > 0 && team[actor].bank[a.currency] < a.price)
             return;
         menu.push_back(std::move(a));

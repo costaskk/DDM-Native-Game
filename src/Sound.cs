@@ -82,6 +82,8 @@ sealed class SoundBank : IDisposable {
         var next=VoiceFor(id,true);var after=next.loop<0?VoiceFor(3,true):null;
         lock(gate){tail=music;music=next;encore=after;song=id;}
     }
+    public void StopScore(){lock(gate){music=tail=encore=null;song=-1;}}
+    public double BackgroundGain{get{lock(gate)return scoringSummon?0:speech!=null?.18:fx.Count>0?.29:.46;}}
     public void Preview(int id,bool track){
         var next=VoiceFor(id,track);
         lock(gate){
@@ -244,6 +246,63 @@ sealed class SoundBank : IDisposable {
 }
 partial class Studio {
     SoundBank sound;int soundTried;bool leaving;
+    const string ScoreFile="Saves/Soundtrack.txt";
+    int scoreMode=-1,lastScore=3,scoreSlot=-1,scoreScene=-1;
+    System.Windows.Media.MediaPlayer background;
+    readonly HashSet<int> badTracks=new HashSet<int>();
+    readonly System.Windows.Threading.DispatcherTimer fade=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(65)};
+    void InitScore(){
+        if(scoreMode!=-1)return;
+        scoreMode=ThemeFile(0)!=null?1:0;
+        try{
+            int n;if(File.Exists(ScoreFile)&&int.TryParse(File.ReadAllText(ScoreFile),out n)&&n>=0&&n<3+openings.GetLength(0))scoreMode=n;
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+        fade.Tick+=(a,b)=>{
+            if(background==null||sound==null)return;
+            double target=sound.BackgroundGain*sound.level/100.0;
+            background.Volume=target==0?0:background.Volume+(target-background.Volume)*(target<background.Volume?.65:.22);
+        };
+    }
+    string ScoreLabel(){InitScore();return scoreMode==0?"Game":scoreMode==1?"Anime  •  Adaptive":scoreMode==2?"Anime  •  Playlist":openings[scoreMode-3,0];}
+    void SetScore(int mode){
+        scoreMode=mode;badTracks.Clear();StopBackground();
+        if(!testing)try{Directory.CreateDirectory("Saves");File.WriteAllText(ScoreFile,mode.ToString());}
+        catch(IOException){Toast("Unable to save soundtrack.");}catch(UnauthorizedAccessException){Toast("Unable to save soundtrack.");}
+        if(!soundRoom)Score(lastScore);
+    }
+    void StopBackground(){
+        fade.Stop();var old=background;background=null;scoreSlot=scoreScene=-1;
+        if(old!=null)old.Close();
+    }
+    int SceneTrack(int id){
+        switch(id){
+            case 3:return 0;case 2:return 1;case 18:return 6;case 15:return 10;case 16:return 2;
+            case 26:return 16;case 20:return 15;case 22:return 11;case 30:return 4;
+            case 19:case 21:
+                if(rivalMatch&&rivalId==20)return 19;
+                if(rivalMatch&&rivalId==1)return 11;
+                if(rivalMatch&&rivalId==76)return 12;
+                return id==21?13:10;
+            default:return 5;
+        }
+    }
+    void BackgroundTrack(int slot,int scene){
+        StopBackground();
+        int count=openings.GetLength(0);
+        for(int j=0;j<count;j++){
+            int i=(slot+j)%count;if(badTracks.Contains(i))continue;
+            string path=ThemeFile(i);if(path==null)continue;
+            scoreSlot=i;scoreScene=scene;
+            sound.StopScore();
+            var player=background=new System.Windows.Media.MediaPlayer();
+            player.MediaEnded+=(a,b)=>{if(player==background)BackgroundTrack(scoreMode>=3?i:i+1,scene);};
+            player.MediaFailed+=(a,b)=>{if(player==background){badTracks.Add(i);BackgroundTrack(i+1,scene);}};
+            try{player.Volume=0;player.Open(new Uri(path));player.Play();fade.Start();return;}
+            catch(InvalidOperationException){badTracks.Add(i);StopBackground();}
+        }
+        scoreScene=scene;
+        if(sound.Available)sound.Play(lastScore);
+    }
     void Score(int id){
         if(testing||leaving||!IsLoaded)return;
         if(sound==null){sound=new SoundBank(false);soundTried=Environment.TickCount;}
@@ -251,10 +310,15 @@ partial class Studio {
             // No output when the game started. Look again now and then, in case speakers were plugged in.
             int level=sound.level;sound=new SoundBank(false);sound.level=level;soundTried=Environment.TickCount;
         }
-        if(sound.Available)sound.Play(id);
+        if(soundRoom)return;
+        InitScore();lastScore=id;
+        if(scoreMode==0){if(sound.Available)sound.Play(id);return;}
+        int scene=scoreMode==1?SceneTrack(id):scoreMode==2?0:scoreMode-3;
+        if(scoreScene!=scene)BackgroundTrack(scene,scene);
+        else if(background==null&&sound.Available)sound.Play(id);
     }
     void Cue(int id){if(sound!=null&&sound.Available&&!testing)sound.Cue(id);}
-    void Silence(){StopTheme();if(sound!=null){sound.Dispose();sound=null;}}
+    void Silence(){StopBackground();StopTheme();if(sound!=null){sound.Dispose();sound=null;}}
     void Volume(){Volume(1);}
     void Volume(int step){
         if(sound==null)return;
@@ -278,7 +342,17 @@ partial class Studio {
         {"Fine Weather Rising Hallelujah","Jindou • Japanese","bDfgAKPrfq8","GX-02"},
         {"99%","BOWL • Japanese","wlte4NVoVng","GX-03"},
         {"Teardrop","BOWL • Japanese","8vRkbpCASo4","GX-04"},
-        {"Precious Time, Glory Days","Psychic Lover • Japanese","aSnMNV2d-ms","GX-05"}
+        {"Precious Time, Glory Days","Psychic Lover • Japanese","aSnMNV2d-ms","GX-05"},
+        {"Battle City","Sound Duel 1","local","OST-01"},
+        {"Passionate Duelist","Sound Duel 1","local","OST-02"},
+        {"Anger of God","Sound Duel 2","local","OST-03"},
+        {"Battle of God","Sound Duel 3","local","OST-04"},
+        {"Claw of Helmos","Sound Duel 3","local","OST-05"},
+        {"Seal of Orichalcos","Sound Duel 3","local","OST-06"},
+        {"Eye of Timaeus","Sound Duel 3","local","OST-07"},
+        {"Fang of Critias","Sound Duel 3","local","OST-08"},
+        {"Gozaburo Kaiba","Sound Duel 2","local","OST-09"},
+        {"Duel Madness","Seto Kaiba • Vocal","local","OST-10"}
     };
     bool animeRoom;
     int themeCursor,themePlaying=-1;
@@ -342,9 +416,9 @@ partial class Studio {
     void OpeningDraw(){
         for(int series=0;series<2;series++){
             int x=44+series*610;
-            Text(stage,series==0?"Y U - G I - O H !    /    D U E L   M O N S T E R S":"Y U - G I - O H !    /    G X",x,121,15,series==0?Gold:Teal,550,true);
+            Text(stage,themeCursor>=10?(series==0?"S O U N D   D U E L    /    B A T T L E   C I T Y":"S O U N D   D U E L    /    R I V A L S"):series==0?"Y U - G I - O H !    /    D U E L   M O N S T E R S":"Y U - G I - O H !    /    G X",x,121,15,series==0?Gold:Teal,550,true);
             for(int j=0;j<5;j++){
-                int i=series*5+j,y=158+j*74;
+                int i=themeCursor/10*10+series*5+j,y=158+j*74;
                 var row=Button(stage,"",x,y,580,66,()=>PlayOpening(i),i==themeCursor);
                 Text(stage,(j+1).ToString("00"),x+17,y+21,15,Muted,36,true).IsHitTestVisible=false;
                 Fit(stage,openings[i,0],x+60,y+7,18,White,365).IsHitTestVisible=false;
@@ -357,8 +431,10 @@ partial class Studio {
         Box(stage,44,542,1190,127,"#DF0C1C30","#47627C",12);
         string status=themePlaying<0?"Select a track or import a recording.":(themePaused?"Paused   •   ":"Playing   •   ")+openings[themePlaying,0];
         Fit(stage,themeStatus==""?status:themeStatus,67,556,19,White,890);
-        Text(stage,"Playback continues through the remaining tracks. Missing recordings are skipped.",67,594,16,Teal);
-        Text(stage,"Import copies an MP3, WAV, M4A or WMA file into Jukebox. Your original stays in place.",67,625,14,Muted);
+        Button(stage,themeCursor<10?"Battle themes   Q / E":"Openings   Q / E",66,603,234,43,()=>SoundKeys(1024));
+        Button(stage,"Soundtrack   •   "+ScoreLabel(),317,603,422,43,()=>SoundKeys(128));
+        Button(stage,scoreMode==themeCursor+3?"Unpin track   V":"Use in game   V",754,603,230,43,()=>SoundKeys(16));
+        Text(stage,"C / L3   Cycle mode",1008,617,14,Muted);
         Button(stage,ThemeFile(themeCursor)==null?"Import audio":themePlaying!=themeCursor?"Play":themePaused?"Resume":"Pause",1008,565,198,44,()=>PlayOpening(themeCursor));
         Glyph(stage,"X",44,710,"Select");Glyph(stage,"S",182,710,"Stop");Glyph(stage,"O",364,710,"Back");
         Glyph(stage,"T",502,710,"Game audio");Glyph(stage,"R3",721,710,"Volume");
@@ -373,7 +449,7 @@ partial class Studio {
     static string CueName(int i){return i<41?"Sound effect "+ClipId(i).ToString("00"):battleCues[i-41];}
     void OpenSoundRoom(){
         if(sound==null)sound=new SoundBank(testing);
-        soundRoom=true;animeRoom=false;themeCursor=0;audioCursor=0;audioPreview=-1;sound.StopPreview();SoundDraw();
+        InitScore();StopBackground();soundRoom=true;animeRoom=false;themeCursor=0;audioCursor=0;audioPreview=-1;sound.StopPreview();SoundDraw();
     }
     void SoundPlay(int i){
         audioCursor=audioPreview=i;
@@ -381,14 +457,20 @@ partial class Studio {
         SoundDraw();
     }
     void SoundStop(){StopTheme();sound.StopPreview();audioPreview=-1;SoundDraw();}
-    void SoundBack(){StopTheme();soundRoom=false;sound.StopPreview();SetupDraw();}
+    void SoundBack(){StopBackground();StopTheme();soundRoom=false;sound.StopPreview();SetupDraw();}
     void SoundKeys(int keys){
         if((keys&2)!=0){SoundBack();return;}
         if((keys&8)!=0){SwitchAlbum();return;}
         if(animeRoom){
             if((keys&1)!=0){PlayOpening(themeCursor);return;}
             if((keys&4)!=0){SoundStop();return;}
-            if((keys&(8192|16384|1536))!=0)themeCursor=(themeCursor+5)%10;
+            if((keys&128)!=0)SetScore((scoreMode+1)%3);
+            else if((keys&16)!=0){
+                if(ThemeFile(themeCursor)==null)ImportOpening(themeCursor);
+                if(ThemeFile(themeCursor)!=null)SetScore(scoreMode==themeCursor+3?1:themeCursor+3);
+            }
+            else if((keys&1536)!=0)themeCursor=(themeCursor+10)%20;
+            else if((keys&(8192|16384))!=0)themeCursor=themeCursor/10*10+(themeCursor+5)%10;
             else themeCursor=themeCursor/5*5+Wrap(themeCursor%5+((keys&2048)!=0?-1:(keys&4096)!=0?1:0),5);
             SoundDraw();return;
         }

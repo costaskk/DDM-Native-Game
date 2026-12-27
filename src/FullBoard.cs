@@ -57,9 +57,9 @@ partial class Studio {
         }
         int current=Current,k=Phase==2?-1:Cmd(current,1),id=0;
         if(Phase==4&&Cmd(current,2)>=0&&(state[11]==0||state[2]!=Unit(k,1)))k=Cmd(current,2);
-        if(Phase==2)id=deck[state[1]*15+state[7]];
+        if(Phase==2)id=state[7]<0?371:deck[state[1]*15+state[7]];
         else if(k>=0)id=Unit(k,0);
-        else if(Phase==1&&Cmd(current,0)==1)id=deck[state[1]*15+Cmd(current,6)];
+        else if(Phase==1&&Cmd(current,0)==1)id=Cmd(current,6)<0?371:deck[state[1]*15+Cmd(current,6)];
         else if(Phase==5){k=state[10];id=k<0?0:Unit(k,0);}
         if(id!=0){
             Pictured(id,20,682,74,56,6);

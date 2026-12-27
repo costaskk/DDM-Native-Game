@@ -47,6 +47,7 @@ partial class Studio {
     // Dice.tsv holds the body colour of every die that has its own model in the owner's Workshop files.
     static readonly Dictionary<int,string> ownDice=File.Exists("Dice.tsv")?File.ReadAllLines("Dice.tsv").Select(l=>l.Split('\t')).Where(v=>v.Length==2).ToDictionary(v=>int.Parse(v[0]),v=>v[1]):new Dictionary<int,string>();
     static string DieColor(Card card){
+        if(card.id>=371&&card.id<=399)return "#090C15";
         string own;if(ownDice.TryGetValue(card.id,out own))return own;
         switch(card.r[4]){
         case "Dragon":return "#712C21";case "Warrior":return "#0C3298";case "Beast":return "#477D01";case "Undead":return "#BF7D00";
@@ -100,6 +101,21 @@ partial class Studio {
     }
     static ImageBrush WorkshopFace(Card card,string face,bool miniature=false){
         GetAtlas();
+        if(card.id>=371&&card.id<=399&&!miniature){
+            // TTS packs the six faces into the bottom two rows. RotationValues gives the physical order.
+            int level=int.Parse(card.r[3]),setIndex=(level-1)*3+(card.id-371)%(level==4?2:3);
+            int faceIndex=Array.IndexOf(card.r[10].Split(','),face);
+            if(faceIndex>=0){
+                string tag="guest/"+setIndex+"/"+face;
+                ImageBrush cached;if(printedFaces.TryGetValue(tag,out cached))return cached;
+                int tile=new[]{6,3,7,4,5,8}[faceIndex];
+                var atlas=Load("Prints/die"+setIndex+".png");
+                var tileImage=new CroppedBitmap(atlas,new Int32Rect(tile%3*192,tile/3*192,192,192));
+                var tileBoard=new Canvas{Width=192,Height=192,Background=B("#090C15")};
+                tileBoard.Children.Add(new Image{Source=tileImage,Width=192,Height=192});
+                return printedFaces[tag]=(ImageBrush)Baked(tileBoard,192);
+            }
+        }
         int j=CrestOf(face);string set=DieSet(card),ink=DieColor(card),key=set+"/"+(j==0?face:crests[j]);
         if(key=="Undead/summon4")key="245/summon4";
         bool custom=set=="ink";

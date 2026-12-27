@@ -17,7 +17,7 @@ void Game::roll(int mask) {
             if (level) {
                 if (++seen[level] >= 2)
                     pair = level;
-            } else if (!skipCrests)
+            } else if (!skipCrests && !(face/10==Magic && magicLocked()))
                 gain(active, Crest(face / 10), face % 10);
             if (n)
                 events += "   /   ";
@@ -41,6 +41,18 @@ void Game::roll(int mask) {
                 for (int k = 0; k < 15; k++)
                     if (player.deck[k] == 72 && player.state[k] == 2)
                         eligible |= 1 << j;
+    // A reduced level is optional. Only match the rolled Summon faces.
+    if(player.count<10 && freeSlot()>=0 && choice.status!=ddm::Choice::Failed && !count(209)){
+        for(int j=0;j<3;j++)if(values[j].crest){
+            int low=summonLevel(active,values[j].id);
+            for(int k=j+1;k<3;k++)if(values[k].crest){
+                int other=summonLevel(active,values[k].id);
+                if(std::max(low,other)<=int(std::min(values[j].crest,values[k].crest)) &&
+                   (low<int(values[j].crest)||other<int(values[k].crest)))eligible|=(1<<j)|(1<<k);
+            }
+        }
+        if(player.cyberHand && (seen[3]>=2||(!count(371,active)&&seen[2]>=2)))eligible|=16;
+    }
     // A prepared special dimension still uses a real six-square placement.
     if (player.count < 10 && freeSlot() >= 0)
         for (int k = 0; k < 15; ++k) {
@@ -92,6 +104,7 @@ void Game::enter(int i) {
     amount = 0;
     focus = u.p;
     phase = Trigger;
+    if(u.id==371)++team[u.side].cyberHand;
     switch (u.id) {
     case 2:
         for (auto &x : unit)
@@ -149,7 +162,7 @@ void Game::moves(int i) {
         (u.id == 133 && u.t.moved) || u.stuckUntil > turn)
         return;
     const bool fly = flying(i), dig = tunnel(i), vanish = u.id == 188 && u.safety > turn;
-    int cost = u.id == 296 ? 3 : u.t.light ? 1 : fly ? 2 : 1, rate = !live(i) ? 1 : u.id == 326 ? 2 : u.id == 337 ? 3 : 1;
+    int cost = u.id == 296 ? 3 : u.t.light ? 1 : fly ? 2 : 1, rate = !live(i) ? 1 : (u.id == 326 || u.id == 385) ? 2 : u.id == 337 ? 3 : 1;
     if (u.id == 243)
         cost = 1;
     if (u.id == 244)
@@ -189,9 +202,11 @@ void Game::moves(int i) {
     while (!q.empty()) {
         int p = q.front();
         q.pop();
-        for (int d : delta) {
-            int b = p + d;
-            if (!near(p, b) || !path[b] || steps[b] >= 0 || b == dest || b == home(active))
+        vector<int> adjacent;
+        for(int d:delta)if(near(p,p+d))adjacent.push_back(p+d);
+        if(warp[p])for(int j=0;j<N;j++)if(warp[j]&&!near(j,p)&&j!=p)adjacent.push_back(j);
+        for (int b : adjacent) {
+            if (!path[b] || steps[b] >= 0 || b == dest || b == home(active))
                 continue;
             int j = at(b);
             if (j >= 0 && !unit[j].item() && unit[j].id != 368 && !(unit[j].id == 188 && unit[j].safety > turn) && !dig && !(fly && !flying(j)))
@@ -223,7 +238,7 @@ void Game::finishTurn() {
             }
             u.form = 0;
         }
-        u.t = {};
+        u.t = {};u.gearShield=false;if(u.id==400)u.t.limit=2;
         u.noLord = u.noStrike = u.noGuard = u.charged = u.pierced = false;
     }
     if (active == 1) {
@@ -232,6 +247,7 @@ void Game::finishTurn() {
     }
     skipCrests = redo = hyperRoll = specialRoll = noWarriorGuard = summoned = false;
     doubleGuard = false;
+    returnOffered=false;flights.clear();
     active = 1 - active;
     actor = active;
     turn++;
@@ -251,6 +267,12 @@ void Game::finishTurn() {
 void Game::options() {
     for (;;) {
         menu.clear();
+        if(targetPending){
+            int k=targeted.to;
+            add({StopTarget,"Negate "+targeted.label,k,targeted.who,unit[k].p,Trap,3,45});
+            add({AllowTarget,"Allow effect",k,targeted.who,unit[k].p});
+            return;
+        }
         reconcile();
         if (protectMenu()) return;
         for (int s = 0; s < 2; s++)
@@ -304,6 +326,11 @@ void Game::options() {
             return;
         }
         if (ending) {
+            if(!returnOffered&&!flights.empty()){
+                returnOffered=true;
+                for(auto f:flights)offer(385,f.side,-1,home(f.side),f.die,f.owner);
+                continue;
+            }
             ending = false;
             finishTurn();
             continue;
@@ -365,6 +392,25 @@ void Game::options() {
                         continue;
                     add({Select, c.name, -1, -1, -1, None, 0, c.atk * 2 + c.hp + c.def, d});
                 }
+            if(eligible&16)add({Select,"Cyber Dragon • hand",-1,-1,-1,None,0,95,-1});
+            // The replacement needs a summon that could actually be placed.
+            bool checkedLayout=false,legalLayout=false;
+            for(int i=0;i<Slots;i++)if(live(i)&&unit[i].side==active&&(unit[i].id==389||unit[i].id==391)){
+                if(!checkedLayout){
+                    checkedLayout=true;
+                    auto choices=std::move(menu);
+                    menu.clear();layouts();legalLayout=menu.size()>1;
+                    menu=std::move(choices);
+                }
+                if(!legalLayout)break;
+                int lv=unit[i].info().level;
+                bool match=std::any_of(menu.begin(),menu.end(),[&](const Action &a){
+                    if(a.verb!=Select)return false;
+                    int id=a.aux<0?371:pl.deck[a.aux];
+                    return card(id).kind!=6 && card(id).level==lv;
+                });
+                if(match)add({Extra,string("Advance to ")+card(unit[i].id+1).name,i,-1,unit[i].p,None,0,100,-77});
+            }
             add({Skip, "Skip summon"});
             return;
         }
@@ -405,6 +451,17 @@ bool Game::step(int index) {
         bank -= a.price;
     }
     focus = a.pos;
+    if(a.verb==StopTarget||a.verb==AllowTarget){
+        targetPending=false;actor=targetActor;phase=targetPhase;source=targetSource;
+        if(a.verb==StopTarget){
+            if(targeted.verb==Pay)resolveTrigger({Pass,"Negated"});
+            else if(targeted.verb==Prompt){phase=resumePhase;answering=false;notices.pop();}
+            else if(targeted.verb==Extra)unit[targeted.who].t.used=true;
+            events=name(a.who)+" negated "+targeted.label;
+            options();return true;
+        }
+        a=targeted;focus=a.pos;
+    }else if(cancelTarget(a)){options();return true;}
     if ((a.verb == Extra || a.verb == Skill) && a.who >= 0 && unit[a.who].id != 328 &&
         team[1 - active].bank[Trap] >= 4)
         for (int k = 0; k < Slots; k++)
@@ -415,6 +472,7 @@ bool Game::step(int index) {
                 return true;
             }
     switch (a.verb) {
+    case StopTarget:case AllowTarget:return false; // resolved before dispatch
     case Protect:
     case AcceptLoss:
         protect(a);
@@ -453,7 +511,8 @@ bool Game::step(int index) {
     case Unfold: {
         for (int p : a.tiles)
             path[p] = active + 1;
-        int i = put(active, team[active].deck[chosen], a.pos, chosen);
+        int i = put(active, chosen<0?371:team[active].deck[chosen], a.pos, chosen);
+        if(chosen<0)--team[active].cyberHand;
         if (hyperRoll && unit[i].tribe() == 0 && unit[i].info().level == 4)
             unit[i].synchronUntil = turn + 3;
         team[active].count++;

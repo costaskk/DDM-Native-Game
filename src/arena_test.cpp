@@ -50,6 +50,100 @@ int main() {
     for (int s : {0, 1}) {
         int e = 1 - s;
         {
+            Fixture f(373,s);
+            f.team[s].deck[0]=371;f.team[s].deck[1]=376;f.team[s].deck[2]=376;
+            f.team[s].cyberHand=1;bool hand=false,mixed=false;
+            for(int j=0;j<600&&!(hand&&mixed);++j){
+                f.roll(7);
+                if(f.faces[0]==53&&f.faces[1]==52){assert((f.eligible&3)==3);mixed=true;}
+                if(f.faces[1]==52&&f.faces[2]==52){assert(f.eligible&16);hand=true;}
+            }
+            assert(hand&&mixed);
+            f.path.fill(0);f.path[home(s)]=s+1;f.path[123]=s+1;f.phase=Pick;f.eligible=16;
+            f.use(Select,-1,-1,-1);f.use(Unfold);
+            assert(f.count(371,s)==1&&f.team[s].cyberHand==1);
+        }
+        {
+            Fixture f(371,s);
+            assert(f.summonLevel(s,371)==3);
+            f.enter(0);assert(f.team[s].cyberHand==1);
+            f.put(s,371,124);f.put(s,371,122);
+            f.use(Extra,0,1);assert(f.unit[0].id==400&&f.unit[0].t.limit==2);
+            f.use(Extra,0,2);assert(f.unit[0].id==372&&f.team[s].bank[Magic]==4);
+            f.destroyPiece(0);f.use(Protect);assert(f.unit[0].id==400&&f.team[s].bank[Trap]==5);
+        }
+        for(int id:{372,383})for(int answer:{0,1,2}){
+            Fixture f(376,s);f.unit[0].t.anti=true;f.put(e,id,124);f.unit[1].hp=10;
+            if(!answer)f.team[e].bank[Trap]=0;
+            f.use(Strike,0,1);f.use(Take);
+            if(answer){assert(f.actor==e);f.use(answer==1?Keep:Commit);}
+            if(answer<2)assert(!f.unit[1].alive()&&f.unit[0].alive());
+            else if(id==372)assert(f.unit[1].id==400&&f.team[e].bank[Trap]==5);
+            else assert(f.warp[124]&&!f.unit[0].alive()&&!f.unit[1].alive());
+        }
+        {
+            Fixture f(373,s);assert(f.count(1,s)==1);
+            f.warp[123]=f.warp[130]=true;f.options();
+            bool linked=false;
+            for(auto &m:f.menu)if(m.verb==Walk&&m.pos==130&&m.price==1)linked=true;
+            assert(linked);
+        }
+        {
+            Fixture f(391,s);f.unit[0].hp=10;f.put(e,192,124);f.itemStep(0,1,124);
+            assert(f.unit[0].hp==10);
+        }
+        {
+            Fixture f(374,s);
+            for(int j=0;j<3;j++){f.team[s].deck[j]=371;f.team[s].state[j]=2;}
+            assert(f.summonLevel(s,374)==3);
+            f.use(Extra,0);assert(f.unit[0].gearShield);
+        }
+        {
+            Fixture f(375,s);f.put(s,376,122);f.destroyPiece(1);assert(f.unit[1].alive());
+            f.put(e,371,124);f.use(Strike,0,2);f.use(Take);f.use(Prompt);
+            assert(f.count(401,s)==1&&f.team[s].bank[Trap]==6);
+        }
+        {
+            Fixture f(377,s);int d=s?-1:1;
+            f.put(e,374,123+4*d);f.unit[1].hp=60;f.use(Extra,0);f.use(Take);
+            assert(f.unit[0].p==123+3*d&&f.unit[1].hp==30);
+            Fixture wall(377,s);wall.path[123+d]=0;wall.use(Extra,0);
+            assert(wall.unit[0].hp==10&&wall.count(367)==1);
+        }
+        {
+            Fixture f(380,s);f.put(e,371,124);f.unit[1].hp=10;f.use(Strike,0,1);f.use(Take);f.use(Prompt);
+            assert(f.unit[0].maxHp()==40);
+        }
+        {
+            Fixture f(382,s);f.unit[0].hp=10;f.put(e,371,124);
+            f.use(Strike,0,1);f.use(Take);f.use(Prompt);f.use(Prompt);
+            assert(f.unit[0].hp==30&&f.team[s].bank[Magic]==9);
+        }
+        {
+            Fixture f(385,s);f.unit[0].die=0;f.use(Extra,0);
+            assert(f.warp[123]&&f.team[s].state[0]==3);f.use(End);f.use(Prompt);
+            assert(f.count(385,s)==1&&f.team[s].state[0]==1&&f.team[s].bank[Magic]==5);
+        }
+        for(int id:{389,391}){
+            Fixture f(id,s);f.phase=Pick;f.eligible=1;f.rolled[0]=0;f.team[s].deck[0]=id;
+            f.options();assert(f.find(Extra,0,-1,-77)<0);
+            f.path.fill(0);f.path[home(s)]=s+1;f.path[123]=s+1;
+            f.use(Extra,0,-1,-77);
+            assert(f.unit[0].id==id+1&&f.summoned&&f.team[s].state[0]==0);
+        }
+        {
+            Fixture f(392,s);assert(f.spellMuted(128)&&!f.spellMuted(129));
+            f.put(e,192,124);f.kill(1);f.use(Prompt);assert(f.unit[0].id==393);
+            f.put(s,371,122);f.put(s,371,121);f.options();
+            assert(f.find(Extra,1,2)<0&&f.spellMuted(129));
+        }
+        for(int id:{394,398})for(bool stop:{false,true}){
+            Fixture f(386,s);f.put(e,id,124);f.use(Extra,0,1);assert(f.actor==e);
+            f.use(stop?StopTarget:AllowTarget);
+            assert((f.unit[1].p==124)==stop&&f.team[e].bank[Trap]==(stop?7:10)&&f.team[s].bank[Trap]==5);
+        }
+
+        {
             Fixture f(221, s);
             f.team[s].deck[0] = 128;
             f.team[s].state[0] = 2;
@@ -322,7 +416,7 @@ int main() {
         // Every collectible must have a valid piece, face set, and safe command menu.
         int checked = 0;
         for (auto &d : catalog) {
-            if (d.id >= 363)
+            if ((d.id >= 363 && d.id <= 370)||d.id>=400)
                 continue;
             checked++;
             Fixture f(d.id, s);
@@ -343,7 +437,14 @@ int main() {
                 assert(!g.menu.empty() || g.winner >= 0);
             }
         }
-        assert(checked == 360);
+        assert(checked == 389);
+        {
+            Fixture f(376,s);f.put(e,14,124);f.options();int k=f.find(Strike,0,1);assert(k>=0&&f.menu[k].price==3);
+            Fixture g(378,s);g.put(s,1,122);g.put(s,373,124);
+            assert(g.power(1,true)==card(1).atk+10);g.use(Extra,0);assert(g.unit[0].id==133&&!g.unit[1].alive()&&!g.unit[2].alive());
+            Fixture h(390,s);h.put(e,14,130);h.options();k=h.find(Strike,0,1);assert(k>=0&&h.menu[k].price==5);
+            Fixture m(394,s);m.put(s,395,124);m.unit[1].hp=10;m.use(Extra,0);assert(m.unit[1].hp==20);
+        }
         {
             assert(card(82).hp == 20 && card(128).hp == 20 && card(128).trait == 2);
             Fixture f(191, s);
@@ -903,5 +1004,25 @@ int main() {
             assert(g.team[s].bank[Trap] == 11);
         }
     }
-    puts("360 dice, 64 net orientations, career powers and native effect fixtures passed on both sides");
+    // Rotate the guest roster through both seats, exercising both CPU policies.
+    int commands=0;
+    for(int k=0;k<60;k++){
+        int pool[30];
+        for(int j=0;j<30;j++)pool[j]=371+(j*7+k*11)%29;
+        Game duel(k+414,pool);
+        for(auto &side:duel.team)side.bank.fill(10);
+        for(int n=0;duel.phase!=Finished;n++){
+            if(n>=2500||!duel.step(k<6?duel.think():duel.best())){
+                std::fprintf(stderr,"Workshop match %d stuck at command %d, phase %d\n",k,n,int(duel.phase));
+                return 1;
+            }
+            std::set<int> occupied;
+            for(auto &piece:duel.unit)if(piece.alive())
+                assert(piece.p>=0&&piece.p<N&&occupied.insert(piece.p).second);
+            for(auto &side:duel.team)for(int balance:side.bank)assert(balance>=0);
+            ++commands;
+        }
+    }
+    std::printf("60 Workshop duels completed in %d commands\n",commands);
+    puts("389 dice, 64 net orientations, career powers and native effect fixtures passed on both sides");
 }

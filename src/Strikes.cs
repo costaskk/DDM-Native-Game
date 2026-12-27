@@ -34,11 +34,12 @@ partial class Studio {
     };
     static bool Melee(string style){return style=="slash"||style=="thrust"||style=="crush"||style=="claw"||style=="bite"||style=="dive"||style=="pounce";}
     string[] MoveOf(int id,bool skill){
+        if(id==400||id==401)return MoveOf(IconId(id),skill);
         string known;var act=AttackOfDie(id);if(act!=null&&act.style!=null){var own=act.style.Split(' ');if(skill&&Melee(own[0]))own[0]="spell";return own;}
         if(signatureMoves.TryGetValue(id,out known)||originalMoves.TryGetValue(id,out known)){
             var pair=known.Split(' ');if(skill&&Melee(pair[0]))pair[0]="spell";return pair;
         }
-        var card=id<=0||id>=363?null:FindCard(id);string[] kit;
+        var card=id<=0||!NativeText.ContainsKey(id)?null:FindCard(id);string[] kit;
         if(!designs.TryGetValue(id,out kit))kit=new[]{"","",""};
         Func<string,bool> has=q=>Array.IndexOf(kit,q,1)>=0;string kind=kit[1];
         string element=has("fire")||has("flame")?"fire":has("thunder")||has("magnet")?"thunder":has("water")||has("fins")||kind=="fish"?"water":
@@ -114,10 +115,10 @@ partial class Studio {
     void MotionChecks(){
         JawChecks();
         var ids=libraryIDs.Where(i=>FindCard(i).mesh).OrderBy(i=>i).ToArray();
-        if(ids.Length!=21)throw new Exception("Workshop roster");
+        if(ids.Length!=50)throw new Exception("Workshop roster");
         var rows=new List<string>();
         int page=0;
-        foreach(var list in new[]{ids.Take(7),ids.Skip(7).Take(7),ids.Skip(14),new[]{243,244,245,219,272,328,258}.AsEnumerable(),new[]{215,216,217,218,220,256,257}.AsEnumerable(),new[]{180,171,176,138,178,213}.AsEnumerable()}){
+        foreach(var list in new[]{ids.Take(7),ids.Skip(7).Take(7),ids.Skip(14).Take(7),ids.Skip(21).Take(7),ids.Skip(28).Take(7),ids.Skip(35).Take(7),ids.Skip(42).Take(7),ids.Skip(49),new[]{243,244,245,219,272,328,258}.AsEnumerable(),new[]{215,216,217,218,220,256,257}.AsEnumerable(),new[]{180,171,176,138,178,213}.AsEnumerable()}){
             stage.Children.Clear();Backdrop(stage,610,324);int col=0;
             Text(stage,"M O T I O N     /     Rest   •   Wind-up   •   Release",36,16,16,Teal,830,true);
             foreach(int id in list){
@@ -188,6 +189,10 @@ partial class Studio {
                 goto case 21;
             case 54:j.wing=Smooth((w-.082)/.11)*Smooth((y-.60)/.12);break;
             case 21:j.wing=Smooth((w-.13)/.29)*Smooth((y-.26)/.22);break;
+            case 372:case 373:case 375:case 381:case 389:case 390:
+                j.wing=Smooth((w-.12)/.28)*Smooth((y-.24)/.28);
+                j.tail=Smooth((-z-.14)/.30)*(1-j.wing);break;
+            case 371:j.tail=Smooth((-z-.13)/.3)*(1-j.face);j.limb=0;break;
             case 35:case 346:j.tail=Smooth((-z-.16)/.40);break;
             case 88:j.tail=Smooth((w-.19)/.34);break;
             case 73:case 209:j.face=j.limb=0;break;
@@ -260,9 +265,9 @@ partial class Studio {
                     case 169:TurnJoint(ref y,ref z,.858,.174,.37*gape,j.jaw);break;
                     case 20:arm=.1*breath+(.50+s*.08)*wind-(.45+s*.10)*snap;z+=j.limb*((.105+s*.024)*snap-.048*wind);break;
                     case 208:arm=.09*breath+.44*wind-.37*snap;z+=j.limb*(.083*snap-.038*wind);break;
-                    case 32:case 98:case 181:arm*=s<0?1.25:.72;x+=j.limb*.019*step;break;
+                    case 394:case 395:case 396:case 397:case 398:case 399:case 32:case 98:case 181:arm*=s<0?1.25:.72;x+=j.limb*.019*step;break;
                     case 35:case 346:y+=h*.014*step;arm*=.38;break;
-                    case 179:arm=0;z+=Smooth((z-.18)/.22)*(-.098*snap+.019*step);break;
+                    case 387:case 388:case 179:arm=0;z+=Smooth((z-.18)/.22)*(-.098*snap+.019*step);break;
                     case 345:case 351:arm*=.42;break;
                     case 88:arm*=.30;break;
                 }
@@ -363,7 +368,26 @@ partial class Studio {
         return actor;
     }
     // Idle motion for close-ups: joints on carved figures, soft bending on supplied ones.
+    Actor TwinDragon(){
+        // Each coil needs its own live vertex buffer. Offset breathing only,
+        // keeping impacts and defeat frames synchronized with the duel.
+        var left=Pliant(Sculpture(371),371);
+        var right=Pliant(Sculpture(371),371);
+        var pair=new Actor();
+        pair.root=Group(Node(left.root,-.16,0,0,.68,-12),Node(right.root,.16,.11,.04,.68,12));
+        pair.pose=b=>{
+            left.pose(b);
+            right.pose(new Beat{clock=b.clock+.52,wind=b.wind,strike=b.strike,hit=b.hit,fall=b.fall,gape=b.gape,act=b.act});
+        };
+        return pair;
+    }
     Model3DGroup Living(int id,out Action<double,double> move){
+        if(id==400){
+            var pair=TwinDragon();
+            move=(t,strike)=>pair.pose(new Beat{clock=t,wind=Math.Max(0,-strike),strike=Math.Max(0,strike)});
+            return Group(pair.root);
+        }
+        if(id==401)return Node(Living(43,out move),0,0,0,.8);
         var card=FindCard(id);
         if(Sculpted(id)&&!card.mesh){var c=new Carving(id);move=(t,strike)=>c.Move(t,strike,0);
             Sculpture(id);double fit=footings[id];var g=Group(c.root);g.Transform=new ScaleTransform3D(fit,fit,fit);return Group(g);}
@@ -372,7 +396,9 @@ partial class Studio {
     }
     Actor Perform(int id){
         Actor actor;var card=id<=0||id==999?null:FindCard(id);
-        if(card!=null&&card.mesh)actor=Pliant(Sculpture(id),id);
+        if(id==400)actor=TwinDragon();
+        else if(id==401){actor=Perform(43);actor.size*=.8;return actor;}
+        else if(card!=null&&card.mesh)actor=Pliant(Sculpture(id),id);
         else if(card!=null&&Sculpted(id)&&card.r[4]!="Item"){
             Carving c;Carving.bare=true;try{c=new Carving(id);}finally{Carving.bare=false;}actor=new Actor();actor.root.Children.Add(c.root);actor.pose=c.Pose;
             if(c.headAt!=new Point3D()){
@@ -386,7 +412,7 @@ partial class Studio {
             actor.pose=b=>rig.Sample(b.fall>0?27+29*b.fall:1+25*b.act);
         }
         actor.aloft=card!=null&&card.r[8]=="Flying"&&id!=236; // the ray already hovers above its own lava bed
-        bool shaped=actor.mouth==new Point3D(0,.74,.24);string manner=id>0&&id<363?MoveOf(id,false)[0]:"";
+        bool shaped=actor.mouth==new Point3D(0,.74,.24);string manner=id>0&&NativeText.ContainsKey(id)?MoveOf(id,false)[0]:"";
         double depth=0;
         bool placed=id==78||id==334||id==335||id==336; // catapult, bomb, slingshot and rocket tube fire from their own socket
         if(id>0&&!placed&&(shaped||manner=="arrow"||manner=="cannon")){

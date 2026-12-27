@@ -2,24 +2,40 @@
 
 A fan-made Windows strategy game. Roll three dice, unfold a path across the board and fight your way to the opposing Monster Lord. Play against the computer or share a PC with another player.
 
-**[Download v1.0.1 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.0.1/DDM-Native-Game-v1.0.1-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
+**[Download v1.1.0 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.1.0/DDM-Native-Game-v1.1.0-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
+
+## Workshop expansion 1.1.0
+
+This build adds 29 playable dice, bringing the library to 389. The Workshop filter collects the 29 imported dice. In their figure viewer press V or Create to view the original print and again to see the implemented rules. All 29 have native effects. Settings → Boards and statues includes 55 Game Masters per side. Space or Square jumps to the next group.
+
+[Browse the Workshop roster, effects and source mapping](WORKSHOP_EXPANSION.md)
+
+### Workshop rules
+
+- Roll a matching pair for a Cyber Dragon in hand. A legal LV2 or LV3 monster summon can also advance the corresponding Silent Swordsman or Armed Dragon already on the board. The replacement spends the summon and leaves the die in the pool.
+- Cyber Twin Dragon uses two posed Cyber Dragon meshes. The Insect Token uses Basic Insect. Both appear during play and stay outside deck selection.
+- Teal rings mark Warp Points. Travel between any two costs one movement step. Banishment keeps the die out of the graveyard.
+- Medical Aid Kit, Energy Disc, Resurrection Scroll and Warp Vortex count as Spell Items. Construct checks use the monster identity, separate from the five native battle types. The imported dice use level-matched face layouts where the tabletop mod supplies multiple options.
+- Open the figure viewer for the exact costs and the original print. Reactions pause the action for the defending player. Declining a reaction keeps the crests.
+
+Settings → Soundtrack switches between the original score, scene-based anime music and a continuous playlist. The adaptive option starts automatically on first launch when DM-01 is installed. It follows the active rival and reduces music volume during voices and summons. From the anime jukebox, use Q/E or the shoulder buttons for the second page and V or Create to pin a favorite. C or L3 cycles modes. The soundtrack setting is remembered. The game falls back to its original music when recordings are missing.
 
 ## Install and play
 
 1. Use 64-bit Windows 10 or 11 on an Intel or AMD PC with .NET Framework 4.8 or later and a writable local folder. The game uses WPF and includes SDL2. A keyboard is sufficient. A compatible gamepad is optional.
-2. Download `DDM-Native-Game-v1.0.1-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
+2. Download `DDM-Native-Game-v1.1.0-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
 3. Choose **Extract All**. Open the extracted **NativeDuel** folder and run **NativeDuel.exe**. Keep the files together. No installer, BIOS, ROM or internet connection is required to play.
 4. Choose **Free Duel** to try a preset pool. Pick three dice and roll. When two summon crests match in level, choose a die and move its six-square preview. The star marks where the figure will appear.
 5. Find six empty squares with at least one edge touching your path or Lord. Gold indicates a legal placement. Red blocks confirmation. Confirm to unfold the die, then spend crests to move, attack or use abilities.
 
-To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.0.1-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
+To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.1.0-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
 
 ## Modes and progression
 
 - **Free Duel** offers ten preset pools, custom dice selection, two CPU settings and shared local play. In setup, use Space to switch between CPU and local play or Q/E to change sides.
 - **Campaign** starts with 15 dice and 200 G. Buy and sell spares at Grandpa’s Shop, equip your pool between events and win cups to advance. Space cycles inventory views. D opens events. Purchases and sales need two confirmations.
 - **Tournaments** include 24 four-round cups across four circuits. Switch circuits with Q/E and toggle single rival exhibitions with Space. Exhibitions carry no prizes or saves.
-- **Dice library** has 360 dice. Search by name or number, filter by type and level, and inspect summons, attacks and defeats without affecting a match.
+- **Dice library** has 389 dice. Search by name or number, filter by type and level, and inspect summons, attacks and defeats without affecting a match.
 - **Settings** includes full or panel board layouts, 3D and flat views, Classic and Anime looks, arena choices, battle timing, sound and voice language.
 
 ## Controls
@@ -65,6 +81,8 @@ You can also place recordings in **Jukebox** beside the executable using the nam
 | GX-04 | [Teardrop](https://www.youtube.com/watch?v=8vRkbpCASo4) | BOWL • Japanese |
 | GX-05 | [Precious Time, Glory Days](https://www.youtube.com/watch?v=aSnMNV2d-ms) | Psychic Lover • Japanese |
 
+The second page accepts OST-01 through OST-10. See Jukebox/README.txt for the exact order.
+
 The release includes game music, effects, creature cues and an optional computer announcer. The release includes Japanese Blue-Eyes White Dragon, English Red-Eyes Black Dragon, English and Japanese Blue-Eyes Ultimate Dragon summons and both Blue-Eyes roars. Choose Auto for all available lines. A strict language selection skips missing translations. Anime theme recordings are separate. See the guides in **SummonSound**, **Voices** and **Sounds** for custom summons, attacks and roars. Choose the character language under Settings.
 
 ## Saves and troubleshooting
@@ -99,16 +117,20 @@ Use a disposable checkout with a clean **Game** runtime. The copy step replaces 
 
 ```powershell
 .\dev.ps1 -Engine -BuildOnly
+clang++ -std=c++20 -O2 -static src/duel.cpp src/combat.cpp src/expansion.cpp src/pilot.cpp src/arena_test.cpp -o lab/arena-test.exe
+if ($LASTEXITCODE) { throw 'Fixture build failed' }
+.\lab\arena-test.exe
+if ($LASTEXITCODE) { throw 'Engine test failed' }
 Copy-Item .\lab\dev\Game\NativeDuel.exe, .\lab\dev\Game\Arena.dll .\Game\ -Force
 .\test-standalone.ps1
 python -X utf8 package_native.py
 .\verify-portable.ps1
 ```
 
-Packaging checks the standalone report, historical rule hashes and asset counts, then creates **NativeDuel-portable.zip**. The final script extracts the ZIP into a new profile and exercises the arena and figure renderer. Automated checks use dummy audio. Test physical audio, controllers and GPU behavior on target hardware separately.
+The engine fixtures cover both seats and 60 Workshop duels. Packaging checks card text across four tables, the standalone report, historical rule hashes and asset counts, then creates **NativeDuel-portable.zip**. The final script extracts the ZIP into a new profile and exercises the arena and figure renderer. Automated checks use dummy audio. Test physical audio, controllers and GPU behavior on target hardware separately.
 
 ## Scope and credits
 
-This is an unofficial fan project. The campaign adapts progression, rewards and scene timing. Some effects and stats remain provisional, including Zanki (#82) and Dungeon Worm (#128). The Original filter groups 21 supplied meshes and 35 reconstructions. Other figures include stylized models with shared rigs. Visual fidelity varies by die.
+This is an unofficial fan project. The campaign adapts progression, rewards and scene timing. Some effects and stats remain provisional, including Zanki (#82) and Dungeon Worm (#128). The Original filter groups 50 supplied meshes and 35 reconstructions. Other figures include stylized models with shared rigs. Visual fidelity varies by die.
 
 See **Notices/SDL2.txt** and **Notices/Figures.md** in the release for library and model credits. Yu-Gi-Oh! and third-party materials belong to their respective owners. This project has no official affiliation or endorsement.

@@ -110,7 +110,7 @@ partial class Studio {
     string Player(int i){return i==0?"Azure":rivalMatch?RivalName(rivalId):localTwo?"Crimson":"Crimson CPU";}
     static readonly int[] tokenIcons={237,6,66,291,224,309,318};
     static readonly string[] tokenNames={"Dyna Dude Token","Imp Token","Obstacle","Shelled Ground","Crystal Token","Disciple Token","Rose Token"};
-    static int IconId(int id){return id==363?311:id>=364?tokenIcons[id-364]:id;}
+    static int IconId(int id){return id==400?371:id==401?43:id==363?311:id>=364&&id<=370?tokenIcons[id-364]:id;}
     readonly Dictionary<int,Card> arenaCards=File.ReadAllLines("ArenaCards.tsv").Select(l=>new Card(l)).ToDictionary(q=>q.id);
     Card FindCard(int id){Card c;arenaCards.TryGetValue(IconId(id),out c);return c;}
     static int Wrap(int i,int total){return (i%total+total)%total;}

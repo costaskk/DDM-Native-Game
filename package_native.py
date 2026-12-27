@@ -17,14 +17,32 @@ assert '24 bracket fixtures' in log.read_text()
 assert '102 full CPU rival matches' in log.read_text()
 assert 'champion and audio mixing verified' in log.read_text()
 assert len(list((root/'Audio').glob('*.wav')))==64
-for table,n in [('Native',360),('ArenaCards',360),('Shop',360),('Dialogue',102),('Scenes',14),('Staff',12),('Sculpts',287)]:
+for table,n in [('Native',389),('ArenaCards',389),('Shop',389),('Dialogue',102),('Scenes',14),('Staff',12),('Sculpts',287)]:
     assert len((root/(table+'.tsv')).read_text(encoding="utf-8-sig").splitlines())==n
+# Keep the release, Workshop viewer and native rules descriptions in sync.
+def workshop_rows(table):
+    rows = (root / (table + '.tsv')).read_text(encoding='utf-8-sig').splitlines()
+    return {int(r[0]):r for r in (line.split('\t') for line in rows) if r[0].isdigit() and 371 <= int(r[0]) <= 399}
+native, abilities, library, codex = map(workshop_rows, ['Native','Abilities','ArenaCards','Codex'])
+assert native.keys() == abilities.keys() == library.keys() == codex.keys() == set(range(371,400))
+for die, row in native.items():
+    assert row[1] and row[1] == abilities[die][2] == library[die][9] == codex[die][9], die
+    assert abilities[die][3:] == ['Game', ''] and not library[die][11] and not codex[die][11], die
 checks=(log.parent/'sculpt-checks.tsv').read_text(encoding="utf-8-sig").splitlines()
 assert len(checks)==331 and len({r.split("\t")[2] for r in checks})==331
 assert all(int(r.split("\t")[1])>0 for r in checks)
 assert len(set(sha256(p.read_bytes()).digest() for p in (root/'Figures').glob('*.portrait.png')))==26
 out=Path('NativeDuel-portable.zip')
 files=['NativeDuel.exe','Crests.pack','Dice.tsv','Arena.dll','RulesV3.dll','RulesV3.tsv','RulesV2.dll','RulesV2.tsv','SDL2.dll','Codex.tsv','Abilities.tsv','Native.tsv','ArenaCards.tsv','Shop.tsv','Dialogue.tsv','RulesV5.dll','RulesV5.tsv','Winner.png','Confetti.png','RulesV4.dll','RulesV4.tsv','Staff.tsv','Credits.png','Counter.png','Grandpa0.png','Grandpa1.png','Grandpa2.png','Grandpa3.png','King0.png','King1.png','King2.png','King3.png','Prize0.png','Prize1.png','Prize2.png','Scenes.tsv','Court0.png','Court1.png','Court2.png','Sculpts.tsv','Starter.tsv','Events.tsv','Rivals.tsv']
+roster=(root/'Masters/Roster.tsv').read_text(encoding="utf8").splitlines()
+assert len(roster)==50
+files.append('Masters/Roster.tsv')
+for row in roster:
+    stem=row.split('\t')[0]
+    assert re.fullmatch('master[0-9]{3}',stem)
+    files.extend(['Masters/'+stem+'.mesh','Masters/'+stem+'.skin.png'])
+files.extend('Prints/die'+str(i)+'.png' for i in range(11))
+files.extend('Prints/'+str(i)+'.png' for i in range(371,400))
 files.extend('Audio/'+p.name for p in Path('Game/Audio').iterdir() if p.suffix in ('.wav','.tsv'))
 files.extend(f'Rivals/{i}.png' for i in range(1,103))
 for line in Path('Game/Native.tsv').read_text(encoding="utf8").splitlines():
@@ -52,7 +70,7 @@ for clip,digest in pack.items():
         raise ValueError('Restore the release copy of '+clip)
     files.append(clip)
 readme="""Dungeon Dice Monsters    /    Native Duel
-Workshop Edition 1.0.1 for Windows x64
+Workshop Edition 1.1.0 for Windows x64
 
 Extract the entire folder to a writable location. Open NativeDuel.exe.
 Requires Windows with .NET Framework 4.8. No ROM, BIOS or network required.
@@ -72,8 +90,8 @@ Choose Rematch, Change dice or Main menu. Space replays the last battle.
 A finished duel leaves Continue duel. Its save is kept as
 Saves/Native.finished.sav.
 
-The Dice library shows a live 3D figure for all 360 dice, sorted into 56
-Original entries (21 supplied meshes and 35 reconstructions) and 304 other figures. Filter by type or level, search
+The Dice library shows a live 3D figure for all 389 dice, sorted into 85
+Original entries (50 supplied meshes and 35 reconstructions) and 304 other figures. Filter by type or level, search
 by name or number, and play each attack, summon or defeat.
 
 The full board fills the screen. When it is time to roll, the dice screen
@@ -82,6 +100,14 @@ touchpad for all options, or to look at the board before rolling. Pause,
 then Board, returns to the layout with a side panel.
 
 Press V or Create from setup for the Sound room. Select any track or cue.
+Use Settings > Soundtrack for Game, Anime Adaptive or Anime Playlist.
+Adaptive follows the current scene and select rivals. In the anime jukebox,
+V pins the selected song as your in-game soundtrack. C cycles modes.
+Q/E changes pages between openings and battle themes.
+Settings > Boards and statues lets you pick both Game Masters.
+Use Space or Square to skip to the next group. Rival matches use their own.
+Guest dice #371-399 include original prints. Use V in the figure viewer
+to compare the printed rule and the current native implementation.
 D or Triangle opens the Anime jukebox. Left/right changes series.
 Enter or Cross imports, plays or pauses a recording. The jukebox plays
 offline and skips missing tracks. See Jukebox/README.txt for filenames.
@@ -142,7 +168,7 @@ Opponent pools use supported dice. Prizes are recorded as points.
 This extracted copy has its own save folder.
 
 Arena, on the Free Duel setup screen, changes the table and each Monster
-Lord statue. Nine tables, your own pictures and five statues. The choice is remembered.
+Lord statue. Nine tables, your own pictures and 55 Game Masters. The choice is remembered.
 
 Controller equivalents
 D-pad or left stick    Browse
@@ -157,14 +183,14 @@ L3                     Campaign from setup
 R3 or M                Cycle volume, including mute
 L1 and R1              Change edited side or target, rotate placement
 
-Includes 360 playable dice, original music and sound effects, a native
+Includes 389 playable dice, original music and sound effects, a native
 campaign and 24 tournaments. 329 dice use articulated stylized figures
-with shared body plans, 21 have supplied meshes and 10 use individual item models.
+with shared body plans, 50 have supplied meshes and 10 use individual item models.
 See Notices for sources. A software 3D renderer is
 available if Windows cannot draw the board. Set DDM_SOFTWARE=1 to force it.
 """
-tracks=re.findall(r'\{"([^"]+)","([^"]+)","([^"]+)","((?:DM|GX)-0\d)"\}',Path('src/Sound.cs').read_text(encoding="utf-8"))
-assert len(tracks)==len({t[3] for t in tracks})==10
+tracks=re.findall(r'\{"([^"]+)","([^"]+)","([^"]+)","((?:DM|GX|OST)-\d\d)"\}',Path('src/Sound.cs').read_text(encoding="utf-8"))
+assert len(tracks)==len({t[3] for t in tracks})==20
 guide="Use Enter or Cross on an empty slot to import audio. MP3, WAV, M4A or WMA.\nAlternatively copy files here, for example DM-01.mp3. Playback is offline.\n\n"
 guide+=''.join(f'{stem}  {title} ({artist})\n' for title,artist,video,stem in tracks)
 with ZipFile(out,'w' ,compression=ZIP_DEFLATED,compresslevel=5) as z:

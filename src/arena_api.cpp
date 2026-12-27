@@ -11,7 +11,7 @@ API int arena_start(unsigned seed, const int *deck, int size) {
     if (!deck || size != 30)
         return 0;
     for (int i = 0; i < 30; i++)
-        if (deck[i] >= 363 || !card(deck[i]).id)
+        if (deck[i]>399 || (deck[i] >= 363 && deck[i] <= 370) || !card(deck[i]).id)
             return 0;
     match = std::make_unique<Game>(seed, deck);
     return 1;
@@ -71,6 +71,8 @@ API int arena_read(int *buf, int length) {
     // 22 spare words after the last unit. Old rule DLLs leave this area untouched.
     for (int k = 0; k < Slots; ++k)
         buf[606+k] = g.unit[k].alive() ? g.unit[k].form : 0;
+    for(int k=0;k<8;++k)buf[628+k]=0;
+    for(int p=0;p<N;++p)if(g.warp[p])buf[628+p/31]|=1<<(p%31);
     j = 640;
     for (auto &a : g.menu) {
         for (int v : {int(a.verb), a.who, a.to, a.pos, int(a.currency), a.price, a.aux})

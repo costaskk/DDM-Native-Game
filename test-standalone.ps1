@@ -14,6 +14,7 @@ foreach ($line in Get-Content Game\Native.tsv) {
         if(Test-Path -LiteralPath $src){Copy-Item -LiteralPath $src -Destination "$bin\Art"}
     }
 }
+Copy-Item -LiteralPath 'Game\Masters','Game\Prints' -Destination $bin -Force -Recurse
 Copy-Item -LiteralPath 'Game\Audio' -Destination $bin -Force -Recurse
 Copy-Item -LiteralPath 'Game\Rivals' -Destination $bin -Force -Recurse
 Copy-Item -LiteralPath 'Game\Figures' -Destination $bin -Force -Recurse

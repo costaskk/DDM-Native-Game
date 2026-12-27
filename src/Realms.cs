@@ -45,11 +45,23 @@ partial class Studio {
         var paint=Scenery(realms[realm].board).Clone();paint.Stretch=Stretch.Fill;paint.ViewportUnits=BrushMappingMode.Absolute;paint.Viewport=new Rect(0,0,1,1);paint.Freeze();if(anime){var mat=Unlit(Plate(paint,1600,7,.45));return Group(new GeometryModel3D(m,mat){BackMaterial=mat});}
         return Group(Shape(m,paint));
     }
-    static readonly string[] lordNames={"Gilded Crown","Astral Warden","Basalt Sentinel","Clockwork Oracle","Thorn Regent"};
-    static readonly string[] lordNotes={"The classic golden seal.","Three rings turning around a captive star.","A stone guard that never lowers its shield.","A brass seer with one patient eye.","A living throne grown around a seed of light."};
+    static readonly string[][] masterRoster=File.Exists("Masters/Roster.tsv")?
+        File.ReadAllLines("Masters/Roster.tsv").Select(l=>l.Split('\t')).Where(r=>r.Length==5).ToArray():new string[0][];
+    static readonly string[] lordNames=new[]{"Gilded Crown","Astral Warden","Basalt Sentinel","Clockwork Oracle","Thorn Regent"}.Concat(masterRoster.Select(r=>r[1])).ToArray();
+    static readonly string[] lordNotes=new[]{"The classic golden seal.","Three rings turning around a captive star.","A stone guard that never lowers its shield.","A brass seer with one patient eye.","A living throne grown around a seed of light."}.Concat(masterRoster.Select(r=>r[2]+"    •    Workshop")).ToArray();
     static int realm;
     readonly int[] lords={0,0};
-    int LordOf(int side){return side==1&&rivalMatch?1+rivalId%4:lords[side];}
+    int LordOf(int side){
+        if(side!=1||!rivalMatch)return lords[side];
+        int i=Array.FindIndex(masterRoster,r=>r[3]==rivalId.ToString()&&rivalId>0);
+        return i<0?1+rivalId%4:i+5;
+    }
+    static string MasterGroup(int id){return id<5?"Classic":masterRoster[id-5][2];}
+    void NextGroup(int row){
+        int current=lords[row-1],next=current;
+        do{next=Wrap(next+1,lordNames.Length);}while(next!=current&&MasterGroup(next)==MasterGroup(current));
+        DressChange(row,next-current);
+    }
     const string RealmFile="Saves/Realm.txt";
     void LoadRealm(){
         if(testing)return;
@@ -216,6 +228,7 @@ partial class Studio {
     void DressKeys(int keys){
         if((keys&2)!=0){dressing=false;SetupDraw();return;}
         if((keys&256)!=0){Volume();return;}
+        if(dressRow>0&&(keys&4)!=0){NextGroup(dressRow);return;}
         if((keys&2048)!=0){dressRow=Wrap(dressRow-1,3);DressDraw();}
         else if((keys&4096)!=0){dressRow=Wrap(dressRow+1,3);DressDraw();}
         else if((keys&(8192|512))!=0)DressChange(dressRow,-1);
@@ -225,7 +238,7 @@ partial class Studio {
         stage.Children.Clear();Backdrop(stage,860,340);
         Text(stage,"A R E N A",42,28,14,Teal,0,true);Text(stage,"Dress the table",40,55,38,White,0,true,"Georgia");
         Button(stage,"‹   Back",1106,39,129,45,()=>DressKeys(2));
-        string[] heads={"TABLE","AZURE LORD","CRIMSON LORD"};
+        string[] heads={"TABLE","AZURE GAME MASTER","CRIMSON GAME MASTER"};
         string[] names={realms[realm].name,lordNames[lords[0]],lordNames[lords[1]]},notes={realms[realm].note,lordNotes[lords[0]],lordNotes[lords[1]]};
         for(int i=0;i<3;i++){
             int row=i,y=150+i*158;bool on=row==dressRow;
@@ -233,8 +246,12 @@ partial class Studio {
             Text(stage,heads[i],62,y+14,12,i==0?Gold:SideColors[i-1],0,true);
             Fit(stage,names[i],62,y+36,24,White,350);Text(stage,notes[i],62,y+71,14,Muted,350);
             Button(stage,"‹",62,y+97,52,32,()=>DressChange(row,-1));Button(stage,"›",122,y+97,52,32,()=>DressChange(row,1));
+            if(row>0){
+                Button(stage,"Next group",182,y+97,130,32,()=>NextGroup(row));
+                Text(stage,(lords[row-1]+1)+" / "+lordNames.Length,333,y+104,14,White,86,true);
+            }
         }
-        Text(stage,"Tournament and campaign rivals bring their own statue.",42,628,14,Muted,392);
+        Text(stage,"Campaign and tournament rivals use their own figures.",42,628,14,Muted,392);
         const int X=462,Y=120,W=773,H=510;
         Box(stage,X,Y,W,H,FieldBg,"#3E536E",10);PaintSky(stage,X+1,Y+1,W-2,H-2);
         var view=Put(stage,new Scene{Width=W,Height=H,ClipToBounds=true,IsHitTestVisible=false},X,Y);
@@ -245,17 +262,28 @@ partial class Studio {
             turn.Children.Add(Node(TileMesh(s),x,0,z));
         }
         if(realms[realm].board!=null)turn.Children.Add(BoardFloor());
-        for(int side=0;side<2;side++){double x=side==0?-2:2;turn.Children.Add(Node(Plinth(side),x,.14,0));turn.Children.Add(Node(LordStatue(side,lords[side]),x,.35,0,1.6,side==0?22:-22));}
+        for(int side=0;side<2;side++){double x=side==0?-2:2;turn.Children.Add(Node(Plinth(side),x,.14,0));turn.Children.Add(Node(LordStatue(side,lords[side]),x,.35,0,1.6,side==0?7:-24));}
         view.Set(scene,false);
-        Glyph(stage,"X",42,710,"Next");Glyph(stage,"O",150,710,"Back");
+        Glyph(stage,"X",42,710,"Next");Glyph(stage,"O",150,710,"Back");Glyph(stage,"S",265,710,"Next group");
         Text(stage,"↑ ↓   Choose     •     ← →   Change     •     Escape   Back",590,713,15,Muted,649).TextAlignment=TextAlignment.Right;
     }
     // Cached per design and side, away from the numbered dice.
     Model3DGroup LordStatue(int side,int lord){
         int key=-1000-2*lord-side;Model3DGroup m;if(sculpt.TryGetValue(key,out m))return m;
-        m=LordMesh(lord,side);if(anime)m=Drawn(m);m.Freeze();sculpt[key]=m;return m;
+        if(lord>=5){
+            var row=masterRoster[lord-5];string art="Masters/"+row[0];
+            if(File.Exists(art+".mesh")&&File.Exists(art+".skin.png")){
+                var model=FigureArt(art);var b=model.Bounds;
+                double scale=Math.Min(1.18/b.SizeY,1.22/Math.Max(b.SizeX,b.SizeZ));
+                m=Node(Node(model,-b.X-b.SizeX/2,-b.Y,-b.Z-b.SizeZ/2),0,0,0,scale,int.Parse(row[4]));
+            }else m=LordMesh(0,side);
+        }else{m=LordMesh(lord,side);if(anime)m=Drawn(m);}m.Freeze();sculpt[key]=m;return m;
     }
     void RealmProof(){
+        for(int i=5;i<lordNames.Length;i+=2){
+            lords[0]=i;lords[1]=Math.Min(i+1,lordNames.Length-1);
+            DressDraw();Snapshot("masters-"+i);
+        }
         for(int i=0;i<realms.Length;i++){
             SetRealm(i);lords[0]=i%5;lords[1]=(i+2)%5;DressDraw();Snapshot("realm-pick"+i);
             for(int s=0;s<2;s++)if(LordStatue(s,i%5).Bounds.SizeY<.9||LordStatue(s,i%5).Bounds.SizeY>1.35)throw new Exception("Lord size "+i);

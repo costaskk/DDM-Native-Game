@@ -7,10 +7,22 @@ bool dw(int id) {
     p.id = id;
     return p.dark();
 }
-bool immune(int id) { return id == 244 || id == 286 || id == 258; }
+bool immune(int id) { return id==381 || id == 244 || id == 286 || id == 258; }
 } // namespace
 // A paid reaction must finish before the next trigger or change of turn.
 // Slot serials distinguish a sacrificed piece from a replacement on its square.
+bool Game::cancelTarget(const Action &a){
+    if(a.verb!=Extra && a.verb!=Skill && a.verb!=Pay && a.verb!=Prompt)return false;
+    int i=a.who,j=a.to;
+    if(!live(j)||!live(i)||unit[j].side==unit[i].side||
+       (unit[j].id!=394&&unit[j].id!=398)||team[unit[j].side].bank[Trap]<3)return false;
+    // Some abilities use a pool index in the target field, never intercept those.
+    if(a.pos!=unit[j].p && !(a.verb==Extra&&unit[i].id==386))return false;
+    targeted=a;targetPending=true;targetActor=actor;targetPhase=phase;targetSource=source;
+    source=j;actor=unit[j].side;phase=Trigger;
+    events=name(i)+" targets "+name(j);
+    return true;
+}
 bool Game::intercepts(const Threat &hit, bool list) {
     int i=hit.target,s=hit.side;
     if (i>=0 && (!unit[i].monster() || unit[i].serial!=hit.serial || unit[i].side!=s)) return false;
@@ -18,6 +30,12 @@ bool Game::intercepts(const Threat &hit, bool list) {
                                         !(unit[i].id==208 && live(i)));
     if (hit.destroy && i>=0 && (unit[i].shieldUntil>turn || (unit[i].id==208 && live(i)))) return false;
     bool any=false;
+    if(i>=0&&lethal&&beastShield(i))return false;
+    if(i>=0&&lethal&&live(i)&&unit[i].id==372&&team[s].bank[Trap]>=5){
+        if(!list)return true;
+        any=true;
+        add({Protect,"Become Cyber Twin",i,i,unit[i].p,Trap,5,75,-372});
+    }
     for(int k=0;k<Slots;k++){
         if(!live(k)||unit[k].side!=s||unit[k].frozen>turn)continue;
         int id=unit[k].id;
@@ -27,7 +45,7 @@ bool Game::intercepts(const Threat &hit, bool list) {
         if(!offerMagic&&!offerTrap&&!reduce)continue;
         int price=offerMagic?6:offerTrap?4:id==31?2:3;
         Crest cur=offerMagic?Magic:id==31?Defense:Trap;
-        if(team[s].bank[cur]<price)continue;
+        if(team[s].bank[cur]<price || (cur==Magic&&magicLocked()))continue;
         any=true;
         if(!list)break;
         int p=i<0?home(s):unit[i].p;
@@ -41,6 +59,7 @@ void Game::applyThreat(const Threat &hit, int reduction) {
     int i=hit.target;
     if(i<0){if(lordSafe[hit.side]<=turn)--team[hit.side].hearts;return;}
     if(!unit[i].alive() || unit[i].serial!=hit.serial || unit[i].side!=hit.side)return;
+    bool enemy=unit[i].monster()&&hit.side!=active;
     if(hit.destroy){
         kill(i);
         if(!unit[i].alive()){
@@ -48,6 +67,7 @@ void Game::applyThreat(const Threat &hit, int reduction) {
             if(hit.heart)loseHeart(hit.side);
         }
     }else if(hit.amount>reduction)hurt(i,hit.amount-reduction);
+    if(enemy&&!unit[i].alive())guestKill(i,-1,0,true);
 }
 void Game::threat(Threat hit){
     if(hit.target<0 && lordSafe[hit.side]>turn)return;
@@ -79,6 +99,7 @@ void Game::protect(const Action &a){
     Threat hit=threats.front();
     threats.pop();
     protecting=false;phase=beforeProtection;source=savedSource;
+    if(a.verb==Protect&&a.aux==-372){evolve(hit.target,400);return;}
     if(a.verb==Protect && a.aux==0){
         sacrifice(a.who);
         events=name(hit.target)+" protected";
@@ -98,6 +119,11 @@ void Game::itemStep(int i, int slot, int pos) {
     int id = box.id;
     if (!box.item())
         return;
+    bool spell=spellItem(id);
+    bool immuneHere=live(i)&&(immune(u.id)||(u.id==374&&u.gearShield)||
+        (spell&&(u.id==391||u.id==392)));
+    bool muted=spell&&spellMuted(pos);
+    if(id==200 && (immuneHere||muted)){return;}
     if (id == 200) {
         u.stuckUntil = turn + 1;
         if (!(immune(u.id) && live(i)) && !count(234))
@@ -106,7 +132,7 @@ void Game::itemStep(int i, int slot, int pos) {
     }
     kill(slot);
     u.p = pos;
-    if ((immune(u.id) && live(i)) || (box.info().level >= 3 && count(234)))
+    if (immuneHere || muted || (box.info().level >= 3 && count(234)))
         return;
     if (u.id == 356)
         offer(356, u.side, i, pos);
@@ -134,7 +160,7 @@ void Game::itemStep(int i, int slot, int pos) {
         break;
     case 201:
         for (int j = 0; j < Slots; j++)
-            if (unit[j].alive() && !(live(j) && immune(unit[j].id)))
+            if (unit[j].alive() && !(live(j) && (immune(unit[j].id)||unit[j].gearShield)))
                 destroyPiece(j);
         break;
     }
@@ -178,6 +204,9 @@ void Game::extraEntry(int i) {
 }
 void Game::onDeath(int i) {
     auto u = unit[i];
+    if(spellItem(u.id))
+        for(int k=0;k<Slots;k++)if(live(k)&&unit[k].id==392&&unit[k].side!=u.side)
+            offer(392,unit[k].side,k,unit[k].p,unit[k].serial);
     if (u.tribe() == 6)
         return;
     if (u.side == 1 && rival == 102)
@@ -239,6 +268,25 @@ void Game::extraTriggers() {
                    int aux = -1) {
         add({Prompt, text, i, target, where < 0 ? p : where, bank, cost, score, aux});
     };
+    if(id==385){
+        if(freeSlot()>=0 && (q.die<0||team[j].state[q.die]==3))
+            for(int d:delta)if(near(p,p+d)&&open(p+d))
+                ask("Return Scout to "+square(p+d),Magic,5,50,-1,p+d);
+        return;
+    }
+    if(id==375||id==380||id==382||id==392){
+        if(!live(i)||unit[i].id!=id||unit[i].serial!=q.die)return;
+        if(id==375 && open(p)&&freeSlot()>=0)ask("Create Insect Token",Trap,4);
+        if(id==380)ask("Max HP +10",Attack,1);
+        if(id==392)ask("Advance to LV4",Trap,3,65);
+        if(id==382 && j>=10)
+            for(int h=0;h<Slots;h++){
+                auto &z=unit[h];
+                if(z.side==s&&z.monster()&&z.tribe()==3&&z.hp<z.maxHp())
+                    ask("Heal "+name(h)+" at "+square(z.p),Magic,p<0?0:1,35,h,z.p);
+            }
+        return;
+    }
     if (id == 311) {
         ask("Amaryllis • 10 to all", Trap, 7, -1);
         return;
@@ -263,7 +311,7 @@ void Game::extraTriggers() {
     }
     if (id == 209) {
         if (unit[i].alive() && unit[i].id == 209) {
-            if (t.bank[Magic] >= 2) ask("Maintain Pyramid", Magic, 2);
+            if (!magicLocked() && t.bank[Magic] >= 2) ask("Maintain Pyramid", Magic, 2);
             else kill(i);
         }
         return;
@@ -314,7 +362,7 @@ void Game::extraTriggers() {
         id == 2800 || id == 3180 || id == 221) {
         for (int k = 0; k < 15; k++) {
             const auto &d = card(t.deck[k]);
-            if (!monsterDie(d) || t.state[k] == 1 || (id != 3180 && t.state[k] != 2))
+            if (!monsterDie(d) || t.state[k] == 1 || t.state[k]==3 || (id != 3180 && t.state[k] != 2))
                 continue;
             string label = string("#") + to_string(d.id) + " " + d.name;
             if (id == 285) {
@@ -458,6 +506,22 @@ void Game::resolvePrompt(const Action &a) {
     auto &t = team[s];
     events = a.label + " • " + square(a.pos);
     switch (id) {
+    case 375:put(s,401,q.pos);break;
+    case 380:unit[i].maxBonus+=10;break;
+    case 382:{
+        auto &z=unit[j];int restored=std::min({10,z.maxHp()-z.hp,q.target});
+        z.hp+=restored;
+        if(q.target>restored)offer(382,s,i,-1,q.die,q.target-restored);
+        break;
+    }
+    case 385:{
+        int plane=put(s,385,a.pos);
+        if(plane>=0 && q.die>=0){
+            unit[plane].die=q.die;unit[plane].original=q.target;team[q.target].state[q.die]=1;
+        }
+        break;
+    }
+    case 392:evolve(i,393);break;
     case 2330:
         unit[j].atk = std::max(0, unit[j].atk - 30);
         unit[j].silence = 1000;
@@ -644,6 +708,57 @@ void Game::extraSkills(int i) {
         add({Extra, label, i, j, p >= 0 ? p : j >= 0 ? unit[j].p : u.p, cur, cost, score, aux});
     };
     switch (id) {
+    case 371:case 400:
+        for(int h=0;h<Slots;h++)if(unit[h].monster()&&unit[h].side==s&&unit[h].id==371&&near(unit[h].p,u.p))
+            skill(id==371?"Fuse Cyber Twin":"Fuse Cyber End",3,85,Magic,h);
+        break;
+    case 374:if(!u.gearShield)skill("Ignore items this turn",1,3,Trap);break;
+    case 377:
+        if(!u.t.attacks&&!u.noStrike&&u.attackLock<=turn)skill("Rocket charge",5,26,Attack);
+        break;
+    case 385:skill("Banish • create warp",5,4,Trap);break;
+    case 378:{
+        int dragons=0;
+        for(int j=0;j<Slots;j++)
+            if(unit[j].side==s && (unit[j].id==1 || unit[j].id==373) && unit[j].monster() && near(u.p,unit[j].p))++dragons;
+        if(dragons>=2)skill("Fuse two adjacent Blue-Eyes",10,95);
+        break;
+    }
+    case 384:
+        for(int j=0;j<Slots;j++)
+            if(unit[j].side==s && unit[j].monster() && (i==j || near(unit[j].p,u.p)))
+                for(int n=1;n<=t.bank[i==j?Attack:Magic]/2;n++)
+                    skill("Boost ATK +"+to_string(n*10),n*2,4+n,i==j?Attack:Magic,j,-1,n);
+        break;
+    case 386:
+        for(int j=0;j<Slots;j++) if(j!=i && unit[j].monster() && near(unit[j].p,u.p) && allowed(i,j))
+            for(int q:delta){
+                int pos=home(unit[j].side)+q;
+                if(near(home(unit[j].side),pos) && open(pos))
+                    skill("Return "+name(j)+" to "+square(pos),5,18,Trap,j,pos);
+            }
+        break;
+    case 387:case 388:
+        for(int j=0;j<Slots;j++)
+            if(unit[j].monster() && unit[j].side!=s && dist(unit[j].p,u.p)<=3 && allowed(i,j))
+                skill(id==387?"Flip one coin":"Flip two coins",id==387?2:3,22,Trap,j);
+        break;
+    case 390:
+        if(!u.t.attacks)skill("Blast all enemy monsters",8,35,Attack);
+        break;
+    case 394:
+        for(auto &v:unit)if(v.side==s && v.alive() && (v.id==181 || v.id==359 || (v.id>=394&&v.id<=399)) && v.hp<v.maxHp()){
+            skill("Heal Magician Girls",5,26,Magic);break;
+        }
+        break;
+    case 399:{
+        int n=0;
+        for(int slot=0;slot<15;slot++)if(t.state[slot]==2 && card(t.deck[slot]).kind==4)++n;
+        if(n)skill("Dark boost +"+to_string(10*n),6,10+n,Magic,-1,-1,n);
+        skill("Gain 1 Trap",2,4,Magic,-1,-1,-2);
+        skill("Gain 1 Magic",2,4,Trap,-1,-1,-3);
+        break;
+    }
     case 80:
         if (u.hp < u.maxHp())
             skill("Lost HP to ATK", 1);
@@ -802,7 +917,7 @@ void Game::extraSkills(int i) {
         return;
     for (int k = 0; k < 15; k++) {
         const auto &c = card(t.deck[k]);
-        if (t.state[k] == 1 || !monsterDie(c))
+        if (t.state[k] == 1 || t.state[k]==3 || !monsterDie(c))
             continue;
         string label = "Summon #" + to_string(c.id);
         if (id == 312 && c.id == 311 && !summoned)
@@ -887,7 +1002,43 @@ void Game::resolveExtra(const Action &a) {
     }
     auto &u = unit[i];
     int id = u.id;
+    if(k==-77&&(id==389||id==391)){
+        evolve(i,id+1);phase=Commands;eligible=0;summoned=true;return;
+    }
     u.t.used = true;
+    switch(id){
+    case 371:case 400:
+        sacrifice(j);evolve(i,id==371?400:372);u.t.used=false;return;
+    case 374:u.gearShield=true;return;
+    case 377:rocket(i);return;
+    case 385:warp[u.p]=true;banish(i);return;
+    case 378:{
+        int left=2;
+        for(int h=0;h<Slots&&left;h++)if(unit[h].side==s && unit[h].monster() &&
+            (unit[h].id==1 || unit[h].id==373) && near(u.p,unit[h].p)){sacrifice(h);--left;}
+        u.id=133;u.hp=card(133).hp;u.atk=card(133).atk;u.def=card(133).def;return;
+    }
+    case 384:unit[j].t.extraAtk+=k*10;return;
+    case 386:unit[j].p=p;return;
+    case 387:case 388:{
+        int hits=randomDie()%2;
+        if(id==388)hits+=randomDie()%2;
+        events+=" • "+to_string(hits)+" heads";
+        if(hits)effectDamage(j,10*hits);
+        return;
+    }
+    case 390:
+        u.t.attacks=u.t.limit;
+        for(int h=0;h<Slots;h++)if(unit[h].monster() && unit[h].side!=s && allowed(i,h))effectDamage(h,10);
+        return;
+    case 394:
+        for(auto &v:unit)if(v.side==s && v.alive() && (v.id==181 || v.id==359 || (v.id>=394&&v.id<=399)))v.hp=std::min(v.maxHp(),v.hp+10);
+        return;
+    case 399:
+        if(k==-2 || k==-3)gain(s,k==-2?Trap:Magic,1);
+        else{u.t.extraAtk+=10*k;u.t.extraDef+=10*k;}
+        return;
+    }
     if (k == 97 && s == 1 && rival == 97) {
         auto &other = unit[j];
         other.maxBonus += u.hp;
@@ -1091,6 +1242,13 @@ void Game::extraDefense(int a, int b, int damageValue) {
     };
     if (clashes.front().redirected)
         return;
+    if (b>=0 && live(b) && unit[b].id>=395 && unit[b].id<=398){
+        for(int h=0;h<Slots;h++)if(h!=b && unit[h].monster() && unit[h].side==s && canHit(a,h)){
+            option("Redirect to "+square(unit[h].p),Trap,unit[b].id==398?2:3,damageValue,44,h);
+            if(!magicLocked() && unit[b].id!=398 && team[s].bank[Magic]>=2)
+                option("Redirect and weaken "+square(unit[h].p),Trap,3,damageValue+4,45,h);
+        }
+    }
     for (int k = 0; k < Slots; k++) {
         auto &u = unit[k];
         if (!live(k) || u.side != s || u.frozen > turn)
@@ -1178,6 +1336,12 @@ void Game::respondExtra(const Action &cmd) {
     phase = Commands;
     events = cmd.label;
     switch (code) {
+    case 45:
+        team[actor].bank[Magic]-=2;
+        unit[a].t.extraAtk-=10;
+        [[fallthrough]];
+    case 44:
+        c.defender=k;c.redirected=true;clashes.push(c);break;
     case 1:
         if (unit[k].id == 290)
             lordSafe[actor] = turn + 1;

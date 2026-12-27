@@ -178,7 +178,9 @@ partial class Studio {
         if(id<=0)return LordStatue(-id,LordOf(-id));
         Model3DGroup m;if(sculpt.TryGetValue(id,out m))return m;
         var card=id==999?null:FindCard(id);
-        if((id>=192&&id<=201)||id==999){
+        if(id==400)m=Group(Node(Sculpture(371),-.16,0,0,.68,-12),Node(Sculpture(371),.16,.11,.04,.68,12));
+        else if(id==401)m=Group(Node(Sculpture(43),0,0,0,.8));
+        else if((id>=192&&id<=201)||id==999){
             m=Flatten(new Carving(id).root);
         }else if(id==366||id==367||id==368||id==370){
             string accent=id==366?"#D18E54":id==367?"#BBC9DC":id==368?"#7ECFFF":id==370?"#F986B6":"#FFCF67";
@@ -337,7 +339,7 @@ partial class Studio {
                 int id=lord?-owner:Unit(k,0);
                 int figure=Sphere(k)?999:id;double yaw=owner==0?35:-35,size=lord?1.42:1.30;
                 Model3DGroup model=Sculpture(figure);
-                if(animateBoard&&figure>0&&figure<=362&&FindCard(figure)!=null&&FindCard(figure).mesh){
+                if(animateBoard&&figure>0&&(figure==400||(NativeText.ContainsKey(figure)&&FindCard(figure)!=null&&FindCard(figure).mesh))){
                     double offset=cell*.31;
                     if(figure==209){
                         // This 68k-vertex crystalline relic can float intact on the small board.
@@ -355,6 +357,7 @@ partial class Studio {
                 scene.Children.Add(piece);
                 if(!lord){int unit=k;tags.Add(()=>HealthTag(unit,px,py+7));}
             }
+            if(!priorRules&&(state[628+p/31]&(1<<(p%31)))!=0)Ring(stage,px,py,12,Teal,2);
             if(p==pos||(k>=0&&k==who)){
                 string outline=Blocked?"#FF97A8":p==pos?Gold:White;
                 var mark=Box(stage,px-19*big,py-19*big*sin,38*big,38*big*sin,"Transparent",outline,4);

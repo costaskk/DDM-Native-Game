@@ -14,7 +14,7 @@ partial class Studio {
     List<Door> Doors(){
         var list=new List<Door>();
         if(File.Exists(ArenaFile))list.Add(new Door{name="Continue duel",note="Pick up your saved Free Duel.",key="↻",go=()=>{home=homeward=false;LoadMatch();}});
-        list.Add(new Door{name="Campaign",note="Win cups, earn gold and collect all 360 dice.",key="♛",go=()=>Leave(Campaign)});
+        list.Add(new Door{name="Campaign",note="Win cups, earn gold and collect all 389 dice.",key="♛",go=()=>Leave(Campaign)});
         list.Add(new Door{name="Free duel",note="Build two pools and play the CPU or a friend.",key="⚔",go=()=>{home=homeward=false;SetupDraw();}});
         list.Add(new Door{name="Tournaments and rivals",note="24 cups and 102 opponents.",key="★",go=()=>Leave(OpenTour)});
         list.Add(new Door{name="Dice library",note="Every model, with live attacks.",key="◆",go=()=>Leave(OpenLibrary)});
@@ -89,6 +89,7 @@ partial class Studio {
             new Knob{name="Sound room",value="Open",note="Game music, effects and anime jukebox.",turn=d=>{settingsOpen=false;Leave(OpenSoundRoom);}},
             new Knob{name="Look",value=anime?"Anime":"Classic",note="Anime draws figures, boards and effects with ink lines and flat colour.",turn=d=>SetAnime(!anime)},
             new Knob{name="Character voices",value=callNames[callMode],note="Summons and signature attacks. Monster roars play independently.",turn=d=>{callMode=Wrap(callMode+d,3);SaveLook();Hush();if(callMode==1)Shout(libraryIDs[starring]);}},
+            new Knob{name="Soundtrack",value=ScoreLabel(),note="Adaptive follows the scene. Playlist plays every track. Pin one in Sound room.",turn=d=>SetScore(Wrap((scoreMode>2?1:scoreMode)+d,3))},
             new Knob{name="Character language",value=speechNames[speechLanguage],note=speechLanguage==0?"Tries English, Japanese, Greek, then your unlabelled files.":"Only tagged "+speechNames[speechLanguage]+" lines. Missing lines stay silent.",turn=d=>{speechLanguage=Wrap(speechLanguage+d,4);SaveLook();Hush();}}
         };
     }
@@ -96,9 +97,9 @@ partial class Studio {
         stage.Children.Clear();Backdrop(stage,640,300);var knobs=Knobs();
         Text(stage,"S E T T I N G S",42,28,14,Teal,0,true);Text(stage,"Make it yours",40,52,36,White,0,true,"Georgia");Button(stage,"‹   Back",1106,39,132,45,()=>SettingsKeys(2));
         for(int i=0;i<knobs.Count;i++){
-            int n=i,y=102+i*50;bool on=i==settingRow;var k=knobs[i];Card3(42,y,1196,47,on);
+            int n=i,y=98+i*46;bool on=i==settingRow;var k=knobs[i];Card3(42,y,1196,44,on);
             Text(stage,k.name,66,y+5,17.5,on?Gold:White,0,true);Fit(stage,k.note,67,y+28,13,Muted,640,false);
-            var hit=Box(stage,42,y,720,47,"Transparent");hit.MouseLeftButtonUp+=(s,e)=>{settingRow=n;SettingsDraw();};
+            var hit=Box(stage,42,y,720,44,"Transparent");hit.MouseLeftButtonUp+=(s,e)=>{settingRow=n;SettingsDraw();};
             Button(stage,"‹",800,y+6,42,37,()=>Turn(n,-1));Center(k.value,850,y+13,318,17,on?Teal:White);Button(stage,"›",1176,y+6,42,37,()=>Turn(n,1));
         }
         Glyph(stage,"X",42,712,"Change");Glyph(stage,"O",164,712,"Back");Text(stage,"↑ ↓  Choose     ← →  Change     Esc  Back",690,716,14,Muted,548).TextAlignment=TextAlignment.Right;

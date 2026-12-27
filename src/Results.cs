@@ -35,7 +35,7 @@ partial class Studio {
         // Hearts first, then defeats and damage. Without any, the strongest monster still standing.
         var top=deeds.Where(q=>q.Key/1000==side&&q.Value.Sum()>0).OrderByDescending(q=>q.Value[2]*60+q.Value[1]*15+q.Value[0]).Select(q=>q.Key%1000).FirstOrDefault();
         if(top>0)return top;
-        int unit=Enumerable.Range(0,22).Where(i=>Unit(i,0)>0&&Unit(i,1)==side&&Unit(i,0)<363).OrderByDescending(i=>Unit(i,4)+Unit(i,3)).Select(i=>Unit(i,0)).FirstOrDefault();
+        int unit=Enumerable.Range(0,22).Where(i=>Unit(i,0)>0&&Unit(i,1)==side&&NativeText.ContainsKey(Unit(i,0))).OrderByDescending(i=>Unit(i,4)+Unit(i,3)).Select(i=>Unit(i,0)).FirstOrDefault();
         if(unit>0)return unit;
         return deck.Skip(side*15).Take(15).OrderByDescending(i=>{var c=FindCard(i);return AttackOf(c)+10*int.Parse(c.r[3]);}).First();
     }
@@ -75,7 +75,7 @@ partial class Studio {
         if(won)Streamers(motion);
         // The figure of the duel
         var left=Put(stage,new Canvas{Width=560,Height=640},48,72);
-        int shown=star>=363?new[]{51,237,6,66,291,224,309,318}[Math.Min(7,star-363)]:star;
+        int shown=star>=363&&star<=370?new[]{51,237,6,66,291,224,309,318}[Math.Min(7,star-363)]:star;
         int keepSide=editSide;editSide=side;LivePreview(shown,0,0,560,500,true,left);editSide=keepSide;
         var plate=Put(left,new Canvas{Width=560,Height=120},0,506);
         Text(plate,draw?"S T R O N G E S T    S T A N D I N G":"F I G U R E    O F    T H E    D U E L",0,0,12.5,Gold,560,true).TextAlignment=TextAlignment.Center;

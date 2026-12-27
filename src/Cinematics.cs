@@ -68,7 +68,7 @@ partial class Studio {
         }
         if(films.Count>0)NextShot();else Floaters();
     }
-    string FigureName(int id){return id<=0?"Monster Lord":id==363?"Ponix Token":id>=364?tokenNames[id-364]:FindCard(id).name;}
+    string FigureName(int id){return id<=0?"Monster Lord":id==400?"Cyber Twin Dragon":id==401?"Insect Token":id==363?"Ponix Token":id>=364&&id<=370?tokenNames[id-364]:FindCard(id).name;}
     static double Sat(double t){return Math.Max(0,Math.Min(1,t));}
     static double Smooth(double t){t=Sat(t);return t*t*(3-2*t);}
     static Transform3D FilmTransform(double x,double y,double z,double size,double yaw,double lean){
@@ -601,7 +601,7 @@ partial class Studio {
     // Card data fills the gauges when a preview has no duel behind it.
     void Prepare(Film f){
         if(f.foeMax==0&&f.selfMax==0){
-            Card a=f.a>0&&f.a<=362||f.a==999?FindCard(f.a==999?245:f.a):null,b=f.b>0&&f.b<=362?FindCard(f.b):null;
+            Card a=f.a>0&&NativeText.ContainsKey(f.a)||f.a==999?FindCard(f.a==999?245:f.a):null,b=f.b>0&&NativeText.ContainsKey(f.b)?FindCard(f.b):null;
             f.selfMax=f.selfHp=a==null?10:int.Parse(a.r[5]);
             f.foeMax=f.foeHp=f.b<=0?3:b==null?10:int.Parse(b.r[5]);
             if(f.counter)f.selfLoss=Math.Min(f.selfHp,f.loss);else f.foeLoss=Math.Min(f.foeHp,f.b<=0?1:f.loss);
@@ -822,7 +822,7 @@ partial class Studio {
         var s=Open(f,f.previous>0?"T R A N S F O R M":"D I M E N S I O N    S U M M O N",mine,ink[0]);var r=new Random(f.a+41);
         double m=f.side==0?1:-1,R=f.previous>0?.55:.92;s.length=R+1.55;
         var actor=Perform(f.a);actor.size*=1.08;s.scene.Children.Add(actor.shade);
-        var card=f.a==999?FindCard(245):f.a>0&&f.a<=362?FindCard(f.a):null;
+        var card=f.a==999?FindCard(245):f.a>0&&NativeText.ContainsKey(f.a)?FindCard(f.a):null;
         Model3DGroup old=null;
         if(f.previous>0){old=Group(Sculpture(f.previous));s.scene.Children.Add(old);}
         else if(card!=null)Unfold(s,card,mine,m,f.layout);

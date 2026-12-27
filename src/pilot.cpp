@@ -194,7 +194,7 @@ int Game::think() const {
         int pick = best();
         double top = -1e18;
         for (int i = 0; i < int(menu.size()); i++) {
-            if (menu[i].verb != Select)
+            if (menu[i].verb != Select && menu[i].aux!=-77)
                 continue;
             Game next = *this;
             next.rng = 1;

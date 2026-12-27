@@ -363,6 +363,35 @@ partial class Studio {
 361|Scimitar of the Damned|O|-|cross|2
 362|Skull Rider Guillotine|O|-|cross|3|#8E5CFF|#FFFFFF
 363|Star Bump|O|-|halo|3
+371|Circuit Surge|O|beam storm|torrent|3
+372|Threefold Burst|O|beam storm|torrent|3
+373|Azure Flash|O|beam storm|torrent|3
+374|Clockwork Crush|O|slash steel|cross|2
+375|Royal Sting|O|slash steel|cross|2
+376|Panther Rush|O|slash steel|cross|2
+377|Rocket Impact|O|slash steel|cross|2
+378|Azure Command|O|slash steel|cross|2
+379|Ember Peck|O|beam storm|torrent|3
+380|Nightfall|O|spell holy|sigil|3
+381|Dimensional Rift|O|beam storm|torrent|3
+382|Crimson Bite|O|slash steel|cross|2
+383|Banishing Cut|O|slash steel|cross|2
+384|Healing Needle|O|spell holy|sigil|3
+385|Warp Salvo|O|beam storm|torrent|3
+386|Tidal Strike|O|slash steel|cross|2
+387|Twin Salvo|O|beam storm|torrent|3
+388|Recoil Shot|O|beam storm|torrent|3
+389|Armed Burst|O|beam storm|torrent|3
+390|Draconic Barrage|O|beam storm|torrent|3
+391|Quiet Edge|O|slash steel|cross|2
+392|Silent Slash|O|slash steel|cross|2
+393|Silencing Blade|O|slash steel|cross|2
+394|Kiwi Charm|O|spell holy|sigil|3
+395|Chocolate Charm|O|spell holy|sigil|3
+396|Apple Charm|O|spell holy|sigil|3
+397|Lemon Charm|O|spell holy|sigil|3
+398|Berry Charm|O|spell holy|sigil|3
+399|Midnight Charm|O|spell holy|sigil|3
 999|Sun Sphere Pulse|O|-|wheel|12|#FFB52E|#FFFFFF
 ";
     static readonly Dictionary<int,Move> moves=ReadMoves();

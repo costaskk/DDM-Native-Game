@@ -85,7 +85,7 @@ partial class Studio {
         IEnumerable<int> q=Enumerable.Range(0,libraryIDs.Length);
         q=q.Where(i=>{
             int id=libraryIDs[i];var c=FindCard(id);
-            return (source==0||Original(id)==(source==1))&&(kindPick==0||c.r[4]==kinds[kindPick])&&(levelPick==0||c.r[3]==levelPick.ToString())
+            return (source==0||(source==3?id>=371:Original(id)==(source==1)))&&(kindPick==0||c.r[4]==kinds[kindPick])&&(levelPick==0||c.r[3]==levelPick.ToString())
                 &&(hunt==""||c.name.IndexOf(hunt,StringComparison.OrdinalIgnoreCase)>=0||id.ToString("000")==hunt||id.ToString()==hunt);
         });
         if(sortPick==1)q=q.OrderBy(i=>FindCard(libraryIDs[i]).name,StringComparer.OrdinalIgnoreCase);
@@ -107,8 +107,8 @@ partial class Studio {
         Text(stage,swapping?"Choose a replacement":"Every die and its model",40,47,34,White,0,true,"Georgia");
         Button(stage,"‹   Back",1106,36,132,45,CloseLibrary);
         int originals=libraryIDs.Count(Original);
-        string[] tabs={"All dice   "+libraryIDs.Length,"Original models   "+originals,"AI interpretations   "+(libraryIDs.Length-originals)};int[] wide3={150,206,232};
-        for(int i=0,x=42;i<3;x+=wide3[i]+8,i++){int t=i;Button(stage,tabs[i],x,106,wide3[i],40,()=>{source=t;Refilter();},source==i);}
+        string[] tabs={"All dice   "+libraryIDs.Length,"Original   "+originals,"AI   "+(libraryIDs.Length-originals),"Workshop   29"};int[] wide3={137,157,122,163};
+        for(int i=0,x=42;i<4;x+=wide3[i]+8,i++){int t=i;Button(stage,tabs[i],x,106,wide3[i],40,()=>{source=t;Refilter();},source==i);}
         // Search box
         Box(stage,662,106,168,40,"#D60A1524","#394962",7);
         huntBox=Put(stage,new TextBox{Width=140,Height=26,Text=hunt,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Foreground=B(White),CaretBrush=B(Teal),FontFamily=new FontFamily("Segoe UI"),FontSize=15},676,114);
@@ -165,7 +165,7 @@ partial class Studio {
         if((keys&2)!=0){CloseLibrary();return;}
         if((keys&4)!=0){PlayAttack(libraryIDs[browse]);return;}
         if((keys&1)!=0){if(swapping)ReplaceDie();else OpenViewer(libraryIDs[browse]);return;}
-        if((keys&8)!=0){source=Wrap(source+1,3);Refilter();return;}
+        if((keys&8)!=0){source=Wrap(source+1,4);Refilter();return;}
         if((keys&16)!=0){kindPick=Wrap(kindPick+1,kinds.Length);Refilter();return;}
         if((keys&128)!=0){levelPick=Wrap(levelPick+1,5);Refilter();return;}
         int dx=(keys&16384)!=0?1:(keys&8192)!=0?-1:0,dy=(keys&4096)!=0?1:(keys&2048)!=0?-1:0,shoulder=(keys&512)!=0?-1:(keys&1024)!=0?1:0;

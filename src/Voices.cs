@@ -21,7 +21,7 @@ partial class Studio {
     // A strict preference never falls through to an unlabelled or foreign voice.
     string Personal(string folder,int id){
         if(!Directory.Exists(folder))return null;
-        var card=id>0&&id<=362?FindCard(id):null;
+        var card=id>0&&NativeText.ContainsKey(id)?FindCard(id):null;
         var stems=new List<string>{id.ToString()};
         if(card!=null&&card.name.IndexOfAny(Path.GetInvalidFileNameChars())<0)stems.Add(card.name);
         foreach(int lang in speechLanguage==0?new[]{1,2,3}:new[]{speechLanguage})

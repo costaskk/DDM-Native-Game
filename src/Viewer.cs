@@ -9,7 +9,7 @@ using System.Windows.Media.Media3D;
 partial class Studio {
     // Previews share the same model, camera conventions and film player as a duel.
     bool inspecting;
-    int displayIndex;
+    int printGuest,displayIndex;
     double displayYaw,displayScale;
     Model3DGroup displayBody;
     void InspectButton(int id,int x,int y){
@@ -29,6 +29,9 @@ partial class Studio {
         displayScale=id==35||id==351?1.14:1;
     }
     void ViewKeys(int keys){
+        if((keys&16)!=0&&libraryIDs[displayIndex]>=371){
+            printGuest=printGuest==libraryIDs[displayIndex]?0:libraryIDs[displayIndex];ViewerDraw();return;
+        }
         if((keys&128)!=0){
             speechLanguage=speechLanguage==2?1:2;
             if(callMode==2)callMode=0;
@@ -63,6 +66,7 @@ partial class Studio {
         int id=libraryIDs[displayIndex];var card=FindCard(id);
         stage.Children.Clear();Backdrop(stage,841,333);
         Text(stage,"F I G U R E    V I E W E R",51,34,14,Teal,580,true);OriginChip(id,330,31,true);
+        if(printGuest!=id){
         Fit(stage,"Nº   "+id.ToString("000")+"     •     LV "+card.r[3]+"     "+card.r[4].ToUpper(),50,85,16,Gold,446);
         Text(stage,card.name,48,119,card.name.Length>24?27:33,White,460,true,"Georgia");
         var art=Box(stage,50,211,415,239,"#172642","#567988",8);
@@ -70,6 +74,7 @@ partial class Studio {
         Text(stage,card.Stats,50,464,20,Teal,435,true);
         Fit(stage,"Attack     "+AttackText(id),50,496,15,elements[MoveOf(id,false)[1]][1],446).ToolTip=NameNote(id);
         AbilityText(stage,NativeText[id],50,526,17,446,108);Fit(stage,NameNote(id)+"   ·   "+OriginNote(id),50,642,13,Muted,446,false);
+        }
         var call=CallFile(id,true);var shout=CallFile(id);var soundFile=SoundFile(id);
         var available=new System.Collections.Generic.List<string>();
         if(call!=null)available.Add("Summon voice"+(call.Contains("/JA/")?" · JA":call.Contains("/EN/")?" · EN":call.Contains("/EL/")?" · EL":""));
@@ -94,6 +99,15 @@ partial class Studio {
         }
         scene.Children.Add(Node(Plinth(0),0,-.165,0,.91));scene.Children.Add(displayBody);view.Set(scene);
         Text(stage,"ITS DIE",1050,438,11,Gold,140,true).TextAlignment=TextAlignment.Center;DieView(stage,card,1050,450,140);
+        if(id>=371){
+            bool printed=printGuest==id;
+            if(printed){
+                Box(stage,46,71,424,594,"#D90B172A","#465C75",9);
+                var scan=Box(stage,58,78,400,580,FieldBg);
+                scan.Background=new ImageBrush(Load("Prints/"+id+".png")){Stretch=Stretch.Uniform};
+            }
+            Button(stage,printed?"Show rules   V":"Printed card   V",504,30,205,43,()=>ViewKeys(16));
+        }
         Button(stage,"‹   Back",1106,30,125,43,()=>ViewKeys(2));
         Button(stage,"‹",522,307,47,63,()=>ViewKeys(512));
         Button(stage,"›",1167,307,47,63,()=>ViewKeys(1024));

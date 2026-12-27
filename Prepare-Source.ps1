@@ -16,7 +16,7 @@ try {
     if ($env:GIT_DIR -or $env:GIT_WORK_TREE -or $env:GIT_INDEX_FILE) {
         throw 'Clear Git directory overrides before preparing this repository.'
     }
-    $files = @('.gitignore','README.md','dev.ps1','test-standalone.ps1','verify-portable.ps1','package_native.py','Prepare-Source.ps1')
+    $files = @('.gitignore','README.md','WORKSHOP_EXPANSION.md','dev.ps1','test-standalone.ps1','verify-portable.ps1','package_native.py','Prepare-Source.ps1')
     $files += @(Get-ChildItem -LiteralPath src -File | Where-Object {
         $_.Extension -in '.cs','.cpp','.h','.hpp','.inc','.toml','.rsp' -or $_.Name -eq 'die.ico'
     } | ForEach-Object { "src/$($_.Name)" })
