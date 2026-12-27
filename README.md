@@ -2,15 +2,14 @@
 
 A fan-made Windows strategy game. Roll three dice, unfold a path across the board and fight your way to the opposing Monster Lord. Play against the computer or share a PC with another player.
 
-**[Download v1.1.1 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.1.1/DDM-Native-Game-v1.1.1-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
+**[Download v1.1.2 for Windows x64](https://github.com/costaskk/DDM-Native-Game/releases/download/v1.1.2/DDM-Native-Game-v1.1.2-win-x64.zip)** · [Latest release and checksum](https://github.com/costaskk/DDM-Native-Game/releases/latest)
 
-## New in 1.1.1
+## New in 1.1.2
 
-This release includes nine new standee options and revised 3D models. Magician of Black Chaos uses the supplied Dark Magician face, torso, arms, gloves, hips and boots with a new helmet, armor and staff.
-
-Slifer the Sky Dragon now uses an imported 3D mesh with a 2048 × 2048 texture. The jaw, neck, wings and tail move with each attack, and the lightning starts at the moving mouth.
-
-Ra’s wing plates fan out in sequence, Suijin’s fins ripple, and Sanga and Kazejin flex their fingers during attacks. Curse of Dragon has a detailed jaw and Obelisk has raised wing ridges.
+- Curse of Dragon and Gaia the Dragon Champion share a painted dragon sculpt. Gaia rides with two articulated lances. The wings, neck, jaw and tail move together.
+- Silver Fang howls when summoned and lunges on attack. Magician of Black Chaos performs a staff ritual. Both use animation tracks from the supplied models.
+- Black Luster Soldier uses the Forbidden Memories model with native sword, shield and torso animation.
+- Gate Guardian and its three component monsters use the same supplied model. Obelisk and Ra have new meshes, separate entrances and audio cues.
 
 In the figure viewer, V or Create switches between the animated model
 and the supplied tabletop standee for Curse of Dragon, Sanga, Kazejin,
@@ -52,12 +51,12 @@ Settings → Soundtrack switches between the original score, scene-based anime m
 ## Install and play
 
 1. Use 64-bit Windows 10 or 11 on an Intel or AMD PC with .NET Framework 4.8 or later and a writable local folder. The game uses WPF and includes SDL2. A keyboard is sufficient. A compatible gamepad is optional.
-2. Download `DDM-Native-Game-v1.1.1-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
+2. Download `DDM-Native-Game-v1.1.2-win-x64.zip` from **Assets**. GitHub’s automatic source archives contain code only.
 3. Choose **Extract All**. Open the extracted **NativeDuel** folder and run **NativeDuel.exe**. Keep the files together. No installer, BIOS, ROM or internet connection is required to play.
 4. Choose **Free Duel** to try a preset pool. Pick three dice and roll. When two summon crests match in level, choose a die and move its six-square preview. The star marks where the figure will appear.
 5. Find six empty squares with at least one edge touching your path or Lord. Gold indicates a legal placement. Red blocks confirmation. Confirm to unfold the die, then spend crests to move, attack or use abilities.
 
-To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.1.1-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
+To verify the archive, run `Get-FileHash .\DDM-Native-Game-v1.1.2-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with **SHA256SUMS.txt** on the release page. The build is unsigned.
 
 ## Modes and progression
 
@@ -114,7 +113,7 @@ You can also place recordings in **Jukebox** beside the executable using the nam
 
 The second page accepts OST-01 through OST-10. See Jukebox/README.txt for the exact order.
 
-The release includes game music, effects, creature cues and an optional computer announcer. The release includes Japanese Blue-Eyes White Dragon, English Red-Eyes Black Dragon, English and Japanese Blue-Eyes Ultimate Dragon summons and both Blue-Eyes roars. Choose Auto for all available lines. A strict language selection skips missing translations. Anime theme recordings are separate. See the guides in **SummonSound**, **Voices** and **Sounds** for custom summons, attacks and roars. Choose the character language under Settings.
+The release includes game music, effects, creature cues and an optional computer announcer. The release includes Japanese Blue-Eyes White Dragon, English Red-Eyes Black Dragon, English and Japanese Blue-Eyes Ultimate Dragon summons and both Blue-Eyes roars. Obelisk and Ra have English summon cues and creature calls. Choose Auto for all available lines. A strict language selection skips missing translations. Anime theme recordings are separate. See the guides in **SummonSound**, **Voices** and **Sounds** for custom summons, attacks and roars. Choose the character language under Settings.
 
 ## Saves and troubleshooting
 
@@ -162,6 +161,6 @@ The engine fixtures cover both seats and 60 Workshop duels. Packaging checks car
 
 ## Scope and credits
 
-This is an unofficial fan project. The campaign adapts progression, rewards and scene timing. Some effects and stats remain provisional, including Zanki (#82) and Dungeon Worm (#128). The Original filter groups 50 supplied meshes and 35 reconstructions. Other figures include stylized models with shared rigs. Visual fidelity varies by die.
+This is an unofficial fan project. The campaign adapts progression, rewards and scene timing. Some effects and stats remain provisional, including Zanki (#82) and Dungeon Worm (#128). The Original filter includes supplied meshes, adaptations and reconstructions. The viewer identifies imported figures separately. Other figures include stylized models with shared rigs. Visual fidelity varies by die.
 
 See **Notices/SDL2.txt** and **Notices/Figures.md** in the release for library and model credits. Yu-Gi-Oh! and third-party materials belong to their respective owners. This project has no official affiliation or endorsement.

@@ -45,6 +45,28 @@ for name,digest in [('slifer.mesh','94f29643d7ba6bccd325d8808add223aabc52c9b5f73
                     ('slifer.skin.png','68e1761a09c9ced142e4bf047ce12620ca5686007ac511259501b3ae3d45f9d9')]:
     assert sha256((root/'Prints'/name).read_bytes()).hexdigest()==digest
     files.append('Prints/'+name)
+for name,digest in [
+    ('obelisk.mesh','a71b24ec67e921d45b1e585a47b295f2774582c44f849e721ce64e81f04c5868'),
+    ('obelisk.skin.png','09e43efcd70084706ab3e26651667705131cb7498b8d4b17d8ccbec634abe09e'),
+    ('ra.mesh','b5cd8ba64814482d9cbd3d84564070b289548535614215303444359f0a0bbb5d'),
+    ('ra.skin.png','81c857200a09a4ed163b44f22e221974dd5de85e8e70b8d4575199acc984e9ff'),
+]:
+    assert sha256((root/'Prints'/name).read_bytes()).hexdigest()==digest
+    files.append('Prints/'+name)
+for name,digest in [
+    ('curse.mesh', '9ef3ddedbad29e5f9391fb5266ea1020160321f7ef20c4707b71b9c694be5891'),
+    ('curse.skin.png', '759fd3836222d725f303188d9fe9593cd8c5b8c5a8aeff91bf3da6c9e27e3e0e'),
+    ('soldier.mesh', 'a7bcb4a0c32fa590b061cc51dcb83a062c7225b9fcf7bb92364d8029491b0743'),
+    ('soldier.skin.png', '7419de9430bb73237bd0f0dac1407de78a1f30630c0636d5976ff7296af302d8'),
+    ('black-chaos.mesh', '0564fbe4b98ea910d32a1ce696ceaf2d67094094a658badaac0524986425b827'),
+    ('black-chaos.skin.png', 'c48fd671b34b357b1fbb36d3e4f63807159b0f58ff792d9576504cc1a5803b5d'),
+    ('silver-fang.mesh', 'a186df503d3db71dda3651753b3bb7201c719733dbefb0235c61d831365d4492'),
+    ('silver-fang.skin.png', '51b0fe19d82a69bbf3fc08144b8e4770a91aea39e2730330ebd409072d37ac01'),
+    ('gate.mesh','71131000b4242d06a440dbe4586db974c5f4192366d79f45f2ed7d7a9bd26097'),
+    ('gate.skin.png','7c55562339ed94230f993b59f111936f1748be06557ee01ee828fa0532849be3'),
+]:
+    assert sha256((root/'Prints'/name).read_bytes()).hexdigest()==digest
+    files.append('Prints/'+name)
 files.extend('Prints/die'+str(i)+'.png' for i in range(11))
 files.extend('Prints/'+str(i)+'.png' for i in range(371,400))
 files.extend('Prints/stand-'+str(i)+('.jpg' if i in (36,124,171) else '.png')
@@ -62,8 +84,12 @@ calls=[p.name for p in Path('Game/Voices/Announcer').iterdir() if re.fullmatch(r
 assert len(calls)==351
 files.extend('Voices/Announcer/'+n for n in calls);files.extend(['Voices/README.txt','Sounds/README.txt','SummonSound/README.txt'])
 files.extend('Sounds/Creatures/'+n+'.wav' for n in ('ember','wyvern','thunder','hydra','stone','dread','seal','aura','servo','cleave','snarl','pulse','bellow','chirp'))
-# Pin the six distributed clips so local replacements cannot leak into public builds.
+# Pin the distributed clips so local replacements cannot leak into public builds.
 pack={
+    'Sounds/Divine/244.wav':'ff6e96d97130fda775f6f85f5c19c0fb965def17f47dbd7acf83914c296b3225',
+    'Sounds/Divine/245.wav':'655082c51aa98e30e72d8da1a8cff4cbc7706852459908e47014489d4190412c',
+    'Sounds/Divine/244-EN.wav':'8c9d853c5ec71ae5931c33d4d58e7904441e8396b78258925d737c352f3d13cb',
+    'Sounds/Divine/245-EN.wav':'bd2f9c1535bdef24b83b7f195c68ac5720701461502a8b6bed8a94073514710b',
     'SummonSound/EN/72.wav':'0449e4d79c91a92d5f41faf26c0ff1106c0b6d26118d5fc922a4c1be946875ac',
     'SummonSound/EN/133.wav':'2e1ee91a47a167b483a91a9af7afd7c7de4269b83fe639614499a539e033a30a',
     'SummonSound/JA/1.wav':'273894778dbd1fcb92b111273019eceb8bb67b239ed7a902dd5c171468ef4afb',
@@ -76,8 +102,10 @@ for clip,digest in pack.items():
         raise ValueError('Restore the release copy of '+clip)
     files.append(clip)
 readme="""Dungeon Dice Monsters    /    Native Duel
-Workshop Edition 1.1.1 for Windows x64
-Includes the supplied Slifer 3D model with native animation.
+Workshop Edition 1.1.2 for Windows x64
+Includes the imported Egyptian Gods, Gate Guardian and its three parts,
+Silver Fang, Black Luster Soldier, Magician of Black Chaos and Curse of
+Dragon. Gaia rides the same dragon in his Dragon Champion form.
 
 Extract the entire folder to a writable location. Open NativeDuel.exe.
 Requires Windows with .NET Framework 4.8. No ROM, BIOS or network required.
@@ -208,8 +236,8 @@ R3 or M                Cycle volume, including mute
 L1 and R1              Change edited side or target, rotate placement
 
 Includes 389 playable dice, original music and sound effects, a native
-campaign and 24 tournaments. 329 dice use articulated stylized figures
-with shared body plans, 50 have supplied meshes and 10 use individual item models.
+campaign and 24 tournaments. Figures include supplied meshes, native
+reconstructions, shared character rigs and individual item models.
 See Notices for sources. A software 3D renderer is
 available if Windows cannot draw the board. Set DDM_SOFTWARE=1 to force it.
 """

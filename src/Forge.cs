@@ -10,7 +10,8 @@ using System.Windows.Media.Media3D;
 partial class Studio {
     // One frame of performance. Each channel runs from 0 to 1.
     sealed class Beat {
-        public double clock,wind,strike,hit,fall,gape=-1;
+        public double clock,wind,strike,hit,fall,gape=-1,fold,impact;
+        public double gateRise,howl,ritual;
         public double act; // progress through a sampled rig attack
     }
     // Stylised miniature paint. V holds baked shade from wash to highlight,

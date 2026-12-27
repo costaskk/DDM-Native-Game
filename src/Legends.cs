@@ -228,9 +228,18 @@ partial class Studio {
                 }
             }
         }
+        // Secondary summon motion is additive to the normal stance and attack.
+        void ArrivalJoint(Point3D pivot,Vector3D axis,double folded,double recoil){
+            var hinge=new AxisAngleRotation3D(axis,0);
+            var prior=part.Transform;
+            part.Transform=new Transform3DGroup{Children={new RotateTransform3D(hinge,pivot),prior}};
+            joints.Add(q=>hinge.Angle=folded*q.fold+recoil*q.impact);
+        }
         void SunGod(bool phoenix){
             string shell=phoenix?"#FFAA26":sun, trim=phoenix?fire:brass;
             Joint(P(0,.64,0),new Vector3D(1,0,0),4,22,55);
+            var collar=Here();
+            if(!phoenix)ArrivalJoint(P(0,.64,0),X1,28,-19);
             Curve(shell,.086,.061,P(0,.584,0),P(0,.804,-.06),P(0,.949,.102));
             if(!phoenix){
                 for(int i=0;i<6;i++){
@@ -241,12 +250,13 @@ partial class Studio {
             if(!phoenix)SolarHead(headAt);else DragonFace(P(0,.942,.125),.814,shell,trim,bone,false,true);
             Body();
             if(!phoenix){
+                Sit(collar);
                 for(int j=0;j<7;j++){
                     double t=j/6.0;var neck=P(0,.681+.218*t,-.012+.086*t*t);
                     Rod(brass,neck,neck+new Vector3D(0,.024,.01),.086-.015*t,.084-.018*t,10);
                     Fin(sun,gold,neck+new Vector3D(0,.041,.067),neck+new Vector3D(0,-.029,.102),.068,.022);
                 }
-                Loop(brass,P(0,.816,-.185),Z1,.298,.061,40);
+                Body();Loop(brass,P(0,.816,-.185),Z1,.298,.061,40);
                 Loop(sun,P(0,.816,-.137),Z1,.298,.026,40);
                 for(int i=-5;i<=5;i++){
                     double a=i*.23;
@@ -281,6 +291,7 @@ partial class Studio {
             }else Egg(bone,0,.663,.156,.043,.063,.029);
             foreach(int s in both){
                 Joint(P(.107*s,.66,0),new Vector3D(.12,1,.29),s*11,s*44,s*75);
+                if(!phoenix)ArrivalJoint(P(.107*s,.66,0),YAxis,s*73,-s*27);
                 var elbow=P(.38*s,.841,-.049);
                 var wingBase=Here();var tip=phoenix?P(.787*s,1.31,-.224):P(1.034*s,1.387,-.189);
                 Curve(trim,.076,.026,P(.093*s,.66,0),elbow,tip);
@@ -296,6 +307,7 @@ partial class Studio {
                         double t=row/7.0;
                         var hinge=P((.228+.269*t)*s,.601+.311*t,-.101);
                         Flex(spar.g,hinge,Z1,.35+t*1.14,s*(2.5-t),s*(t-1)*12,-s*(19-8*t));
+                        ArrivalJoint(hinge,Z1,s*(1-t)*32,-s*(10-6*t));
                         var end=P((.574+.613*t)*s,.505+.91*t,-.28);
                         for(int layer=0;layer<3;layer++){
                             var a=hinge+(end-hinge)*(.274*layer)+Z1*(.073-.016*layer);
@@ -351,6 +363,7 @@ partial class Studio {
                 var last=P(0,.344,-.048);
                 for(int i=1;i<=21;i++){
                     double a=i/21.0;
+                    if(i==6||i==11||i==16)Flex(part,last,YAxis,i*.27,7,(i==6?-19:14),15);
                     var p=P(.496*Math.Sin(a*4.32),.326-.281*Math.Sin(a*3.48),-.497*Math.Sin(a*2.99));
                     Rod(sun,last,p,.061-.041*a,.063-.04*a,10);
                     var d=p-last;d.Normalize();
@@ -382,8 +395,9 @@ partial class Studio {
             Joint(P(0,.751,0),new Vector3D(1,0,0),2,18,40);
             Rod(core,P(0,.733,.063),P(0,.89,.142),.102,.087,8);
             var neck=Group();part.Children.Add(neck);
-            neck.Transform=new TranslateTransform3D(0,.081,.067);
+            neck.Transform=new TranslateTransform3D(0,.107,.101);
             Hinge(neck,P(0,.81,.1),YAxis,4,-12,27);
+            ArrivalJoint(P(0,.81,.1),X1,24,-14);
             StoneMask();
             foreach(int s in both){
                 Body();
@@ -398,6 +412,7 @@ partial class Studio {
                 Rod(armor,P(.097*s,.242,0),P(.15*s,.029,.041),.108,.066,6);
                 Egg(core,.157*s,.042,.095,.089,.056,.127);
                 Joint(P(s*.204,.742,-.071),new Vector3D(0,1,.2),s*5,s*27,s*47);
+                ArrivalJoint(P(s*.204,.742,-.071),YAxis,44*s,-29*s);
                 var high=P(s*.503,1.341,-.256);
                 Func<double,double,Point3D> vane=(u,v)=>{
                     double w=.175*Math.Sin(Math.PI*v)+.054*v;
@@ -417,6 +432,7 @@ partial class Studio {
                 }
                 Joint(P(s*.27,.73,0),new Vector3D(1,.226*s,0),s*3,-41-22*s,37);
 
+                ArrivalJoint(P(s*.27,.73,0),X1,-58,29);
                 var shoulder=P(.327*s,.723,0);
                 var elbow=P(.49*s,s<0?.684:.481,.134);
                 var hand=P(.509*s,s<0?.727:.374,.415);
@@ -428,6 +444,7 @@ partial class Studio {
                 Rod(armor,elbow,hand,.107,.166,12);
                 Rod(shine,elbow+(hand-elbow)*.67,elbow+(hand-elbow)*.76,.154,.159,8);
                 var forearm=Here();
+                ArrivalJoint(elbow,X1,-22,14);
                 Sit(upperArm);
                 Rod(armor,shoulder,P(.42*s,.831,.015),.157,.195,9);
                 Plate(armor,core,P(.225*s,.798,.014),P(.624*s,.856,.007),YAxis*.079,Z1*.196,.61);
@@ -443,16 +460,21 @@ partial class Studio {
                 Hinge(part,hand,new Vector3D(1,.25,s*.7),4,-21,46);
                 Block(armor,hand.X,hand.Y-.028,hand.Z+.041,.137,.103,.086);
                 if(s>0){
+                    var wristRig=Here();
                     for(int digit=-1;digit<=2;digit++){
                         var kn=hand+new Vector3D(.061*digit-.026,.006,.121);
+                        Flex(wristRig.g,kn,X1,.44*digit,4,36,22);
+                        ArrivalJoint(kn,X1,21,30);
                         var mid=kn+new Vector3D(.031*digit,-.078,.101);
                         var end=mid+new Vector3D(-.018,-.095,.019);
                         Rod(core,kn,mid,.037,.033,8);Rod(armor,kn,mid,.035,.031,8);
                         Egg(shine,mid.X,mid.Y,mid.Z,.031,.029,.03);
+                        Flex(part,mid,X1,.65*digit,3,33,18);
+                        ArrivalJoint(mid,X1,20,19);
                         Rod(armor,mid,end,.032,.026,8);
                         Fin(armor,core,end+YAxis*.023,end-Z1*.064-YAxis*.061,.031,.027);
                     }
-                    Curve(armor,.052,.024,hand,hand+new Vector3D(-.162,-.021,.096),hand+new Vector3D(-.162,-.122,.18));
+                    Sit(wristRig);Curve(armor,.052,.024,hand,hand+new Vector3D(-.162,-.021,.096),hand+new Vector3D(-.162,-.122,.18));
                     continue;
                 }
                 for(int j=-1;j<=2;j++){

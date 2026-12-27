@@ -47,8 +47,12 @@ partial class Studio {
         public Carving(int id){
             part=root;ReadVitals(id);
             coat=id==128||id==203||id==224||id==225||id==243||id==4||id==7?'h':id>=62&&id<=63||id==9?'e':id==8||id==159||id==64?'k':id==120?'s':id==51||id==275||id==314||id==214||id==344?'f':id==115||id==307||id==310?'k':id==288||id==311||id==318||id==320||id==327?'c':id==35||id==80||id==81?'h':carved.Contains(id)&&!designs.ContainsKey(id)&&id!=82&&id!=116&&!(id>=174&&id<=176)&&id!=112&&id!=186&&!(id>=16&&id<=19)?'h':'m';
-            if(id==243&&HasSkyMesh())SkyMesh();
+            if(ImportedFang(id))SilverFang();
+            else if(id==243&&HasSkyMesh())SkyMesh();
+            else if(ImportedGod(id))DivineMesh(id);
+            else if(ImportedCurse(id))CurseFlight(id==34);
             else if(id==36)CursedRelic();
+            else if(ImportedKnight(id)){if(id==118)LusterFlight();else ChaosRig();}
             else if(id==171)ChaosEffigy();
             else if(id==34||id==61||id==99||id==178||id==213||id==352)HeraldDragon(id);
             else if(id==290||id==354||id==356)SwordBearer(id);
@@ -57,6 +61,7 @@ partial class Studio {
             else if(id==175||id==176)Parasite(id==176);
             else if(id==180)Psychic();
             else if(id==276)BattlePlate(false);
+            else if(ImportedGate(id))GateFigure(id);
             else if(id>=124&&id<=127)Tribunal(id);
             else if(WorkshopCast(id))BuildCast(id);
             else if((id>=215&&id<=220)||(id>=256&&id<=258))HeroFigure(id);

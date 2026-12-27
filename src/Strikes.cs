@@ -403,8 +403,8 @@ partial class Studio {
         else if(card!=null&&Sculpted(id)&&card.r[4]!="Item"){
             Carving c;Carving.bare=true;try{c=new Carving(id);}finally{Carving.bare=false;}actor=new Actor();actor.root.Children.Add(c.root);actor.pose=c.Pose;
             if(c.headAt!=new Point3D()){
-                var p=id==180||id==244||id==243?c.CurrentMuzzle():c.root.Transform.Transform(new Point3D(c.headAt.X,c.headAt.Y,c.headAt.Z+.18));actor.mouth=p;actor.muzzle=c.Muzzle;
-                if(c.jawCount>0||id==180||id==220||id==257||id==216||id==256)
+                var p=Carving.ImportedCurse(id)||Carving.ImportedFang(id)||Carving.ImportedGate(id)||id==180||id==244||id==243||id==245?c.CurrentMuzzle():c.root.Transform.Transform(new Point3D(c.headAt.X,c.headAt.Y,c.headAt.Z+.18));actor.mouth=p;actor.muzzle=c.Muzzle;
+                if(Carving.ImportedGate(id)||c.jawCount>0||id==180||id==220||id==257||id==216||id==256)
                     actor.socket=k=>actor.World(c.CurrentMuzzle());
             }
         }else if(id<=0||id>=366||card==null||card.r[4]=="Item"){actor=new Actor();actor.root.Children.Add(Sculpture(id));}

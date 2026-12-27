@@ -225,6 +225,16 @@ partial class Studio {
             Ring(new Point3D(0,.1,0),cry,.83,.3,3.15,.137);
         }
         public void StoneGate(double rise,double cry){
+            // The two converging arcs hit the same places as the fist impacts.
+            foreach(int side in new[]{-1,1}){
+                var fist=new Point3D(side*.81,.095,.19);
+                for(int j=0;j<4;j++){
+                    var source=new Point3D(side*(2.37-.27*j),3.12+.41*j,-1.36+.44*j);
+                    Bolt(source,fist,cry-.19+.052*j,.38,.053,.29,"#77BBFF",2);
+                }
+                Ring(fist,cry,.64,.12,1.46,.094,"#BCF7FF");
+                Dome(fist,cry,.36,.78,"#418BFF");
+            }
             // Impact fissures extend along the floor in short, branching sections.
             for(int j=0;j<13;j++){
                 double angle=j*2.39996;var prev=new Point3D(.14*Math.Cos(angle),.019,.14*Math.Sin(angle));
@@ -277,6 +287,23 @@ partial class Studio {
             Fog(origin,cry,.10,24,3.45,.42);Sparks(origin,cry,.09,52,4.41,1);
         }
         public void SunGate(double rise,double cry){
+            // Solar prominences shed from the sphere then trail the opening wings.
+            for(int j=0;j<12;j++){
+                double a=j*Math.PI/6,at=rise-.34+.026*j;
+                var plume=Strip(20,"#FF4C0B","#FFF59B");
+                s.parts.Add(t=>{
+                    double age=Sat((t-at)/1.85),p=Window(t,at,at+1.85,.29,.57);
+                    if(p<.005){plume.Hide();return;}
+                    plume.Set(v=>{
+                        double r=.52+age*(1.12+.65*v),angle=a+1.76*age-.95*v;
+                        return new Point3D(r*Math.Cos(angle),1.2+.67*r*Math.Sin(angle)+age*.28,-.43-.45*v);
+                    },v=>.068*p*Math.Sin(Math.PI*v),s.eye);
+                });
+            }
+            for(int j=0;j<3;j++){
+                double at=cry+.109*j;
+                Hoop(new Point3D(0,1.23,-.51),at,.99,1.73+.18*j);
+            }
             // Two ranks of flame streamers follow a phoenix silhouette behind Ra.
             for(int j=0;j<26;j++){
                 double side=j<13?-1:1,u=(j%13)/12.0,phase=.71*j;

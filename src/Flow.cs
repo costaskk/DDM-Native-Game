@@ -61,6 +61,60 @@ partial class Studio {
           sky.Move(.3,0,0);var rest=sky.CurrentMuzzle();var pose=dragon.Positions;
           sky.Move(.3,1,0);
           if((rest-sky.CurrentMuzzle()).Length<.02||pose==dragon.Positions)throw new Exception("Stationary Slifer");
+          foreach(int dragonID in new[]{34,36,118,171}){
+              if(!Carving.ImportedCurse(dragonID)&&!Carving.ImportedKnight(dragonID))throw new Exception("Missing imported figure "+dragonID);
+              var mount=new Carving(dragonID);
+              var restTip=mount.CurrentMuzzle();
+              if(dragonID>=100){
+                  var geom=(MeshGeometry3D)((GeometryModel3D)mount.root.Children[0]).Geometry;
+                  var restPoints=geom.Positions;
+                  if(!Original(dragonID)||geom.TriangleIndices.Count!=(dragonID==118?3594:14988))throw new Exception("Imported knight geometry");
+                  foreach(var motion in new[]{new Beat{wind=1},new Beat{strike=1},new Beat{fall=1},new Beat{ritual=.4,clock=.3}}){
+                      mount.Pose(motion);
+                      if(geom.Positions.Any(v=>double.IsNaN(v.Y))||geom.Positions.SequenceEqual(restPoints))throw new Exception("Imported knight pose");
+                  }
+              }
+              mount.Pose(new Beat{wind=1});
+              if(dragonID<100&&(mount.CurrentMuzzle()-restTip).Length<.02)throw new Exception("Dragon socket "+dragonID);
+              OpenViewer(dragonID);Snapshot("import-"+dragonID);ViewKeys(2);
+          }
+          if(!Carving.ImportedFang(57)||!Original(57))throw new Exception("Missing Silver Fang");
+          var wolf=new Carving(57);
+          var fur=(MeshGeometry3D)((GeometryModel3D)wolf.root.Children[0]).Geometry;
+          if(fur.Positions.Count!=5216||fur.TriangleIndices.Count!=11070)throw new Exception("Silver Fang geometry");
+          var nose=wolf.CurrentMuzzle();
+          foreach(var action in new[]{new Beat{howl=.5},new Beat{wind=1},new Beat{strike=1},new Beat{hit=1},new Beat{fall=1}}){
+              wolf.Pose(action);
+              if((wolf.CurrentMuzzle()-nose).Length<.015||fur.Positions.Any(v=>double.IsNaN(v.Y)||v.Y<-.001))throw new Exception("Silver Fang pose");
+          }
+          OpenViewer(57);Snapshot("import-57");ViewKeys(2);
+          foreach(int piece in new[]{124,125,126,127}){
+              var guardian=new Carving(piece);
+              var panel=(MeshGeometry3D)((GeometryModel3D)guardian.root.Children[0]).Geometry;
+              if(!Carving.ImportedGate(piece)||panel.TriangleIndices.Count!=3*new[]{2680,342,1976,4998}[piece-124])throw new Exception("Guardian geometry "+piece);
+              var still=panel.Positions;
+              guardian.Pose(new Beat{clock=.4,gateRise=.4});
+              if(still==panel.Positions||guardian.root.Bounds.IsEmpty)throw new Exception("Guardian motion "+piece);
+              var before=panel.Positions;
+              guardian.Pose(new Beat{clock=1.3,wind=1});
+              var moving=panel.Positions;
+              if(!Enumerable.Range(0,moving.Count).Any(j=>(moving[j]-before[j]).Length>.002))throw new Exception("Static section "+piece);
+              guardian.Pose(new Beat{clock=1.6,strike=1});
+              guardian.Pose(new Beat{clock=2,fall=1});
+              if(guardian.root.Bounds.IsEmpty||double.IsNaN(guardian.root.Bounds.SizeY))throw new Exception("Invalid defeat pose "+piece);
+              OpenViewer(piece);Snapshot("import-"+piece);ViewKeys(2);
+          }
+          foreach(int god in new[]{244,245}){
+              var creature=new Carving(god);
+              var mesh=(MeshGeometry3D)((GeometryModel3D)creature.root.Children[0]).Geometry;
+              if(!Carving.ImportedGod(god)||mesh.TriangleIndices.Count!=(god==244?42282:29997))throw new Exception("Missing divine geometry "+god);
+              var idle=mesh.Positions;var start=creature.CurrentMuzzle();
+              creature.Pose(new Beat{clock=.6,wind=1,fold=1});
+              var folded=mesh.Positions;
+              creature.Pose(new Beat{clock=1.2,strike=1,impact=1,gape=1});
+              if((start-creature.CurrentMuzzle()).Length<.02||folded==idle||folded==mesh.Positions)throw new Exception("Static divine model "+god);
+              OpenViewer(god);Snapshot("import-"+god);ViewKeys(2);
+          }
           OpenViewer(243);Snapshot("slifer-import");ViewKeys(2);
           OpenViewer(171);Snapshot("chaos-3d");ViewKeys(16);Snapshot("chaos-print");
         if(!ShowStand(171)||ShowStand(36))throw new Exception("Independent model selector");

@@ -35,9 +35,12 @@ partial class Studio {
     string CallFile(int id,bool summon=false){
         if(callMode==2)return null;
         var own=Personal(summon?"SummonSound":"Voices",id);
+        if(own==null&&summon&&(id==244||id==245)&&speechLanguage<=1)
+            own=ClipOf("Sounds/Divine",id+"-EN");
         return own??(!summon&&callMode==1&&speechLanguage<=1?ClipOf("Voices/Announcer",id.ToString()):null);
     }
     static string SummonAccent(int id){
+        if(id==244||id==245)return SoundFile(id);
         switch(id){
             case 16:case 17:case 18:case 19:case 20:case 116:case 120:case 127:case 322:return ClipOf("Sounds/Creatures","seal");
             case 2:case 54:case 55:case 124:case 125:case 126:case 292:case 315:case 334:case 335:case 359:return ClipOf("Sounds/Creatures","aura");
@@ -47,6 +50,9 @@ partial class Studio {
     }
     static string SoundFile(int id){
         var own=ClipOf("Sounds",id.ToString());if(own!=null)return own;
+        if(id==244||id==245){
+            var god=ClipOf("Sounds/Divine",id.ToString());if(god!=null)return god;
+        }
         string stem;
         switch(id){
             case 16:case 17:case 18:case 19:case 20:case 116:case 120:case 127:case 322:stem="seal";break;

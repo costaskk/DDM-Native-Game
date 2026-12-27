@@ -29,7 +29,7 @@ foreach ($stem in 'ember','wyvern','thunder','hydra','stone','dread','seal','aur
     Copy-Item "Game\Sounds\Creatures\$stem.wav" "$bin\Sounds\Creatures" -Force
 }
 Copy-Item -LiteralPath 'Game\Sounds\README.txt' -Destination "$bin\Sounds" -Force
-foreach ($clip in 'SummonSound/EN/72.wav','SummonSound/EN/133.wav','SummonSound/JA/1.wav','SummonSound/JA/133.wav','Sounds/1.mp3','Sounds/133.wav') {
+foreach ($clip in 'Sounds/Divine/244-EN.wav','Sounds/Divine/245-EN.wav','Sounds/Divine/244.wav','Sounds/Divine/245.wav','SummonSound/EN/72.wav','SummonSound/EN/133.wav','SummonSound/JA/1.wav','SummonSound/JA/133.wav','Sounds/1.mp3','Sounds/133.wav') {
     New-Item -ItemType Directory -Force -Path (Split-Path "$bin/$clip") | Out-Null
     Copy-Item -LiteralPath "Game/$clip" -Destination "$bin/$clip" -Force
 }

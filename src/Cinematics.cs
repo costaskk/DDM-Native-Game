@@ -695,7 +695,7 @@ partial class Studio {
     }
     void DivineArrival(Film f,string line){
         int id=f.a;bool sky=id==243,stone=id==244,solar=id==245;
-        double m=f.side==0?1:-1,rise=sky?3.14:stone?3.31:3.72,cry=rise+(stone?1.09:1.28),end=cry+2.42;
+        double m=f.side==0?1:-1,rise=sky?3.14:stone?3.80:4.08,cry=rise+(stone?1.61:solar?1.51:1.28),end=cry+(sky?2.42:3.58);
         string hue=sky?"#EA2348":stone?"#448DFF":"#FFB724";
         var s=Open(f,"D I V I N E    S U M M O N",hue,solar?"#FFF18A":"#E3F8FF");s.length=end;
         var card=FindCard(id);Unfold(s,card,hue,m,f.layout);
@@ -730,7 +730,12 @@ partial class Studio {
             s.Key(rise-.17,1.23*m,1.33,3.33,0,1.09,0,39);
             s.Key(rise+.64,1.18*m,.47,4.95,0,1.25,0,43);
         }
-        s.Key(cry+.17,-.41*m,.78,5.64,0,1.13,0,42);
+        if(!sky){
+            // The camera drops below the shoulders just before the impact.
+            s.Key(cry-.23,-.27*m,stone?.34:.53,stone?5.84:5.25,0,stone?1.51:1.37,0,44);
+            s.Key(cry+.19,-.52*m,.83,stone?6.26:5.91,0,1.15,0,43);
+            s.Key(cry+1.04,-1.23*m,1.27,5.88,0,.98,0,40);
+        }else s.Key(cry+.17,-.41*m,.78,5.64,0,1.13,0,42);
         s.Key(end,.78*m,1.23,5.93,0,.91,0,40);
         var glow=new PointLight(Col(hue),new Point3D(-1.3,1.87,1.24)){Range=3.55};
         s.scene.Children.Add(glow);
@@ -747,17 +752,22 @@ partial class Studio {
         s.Cue(.93,()=>Cue(sky?104:stone?111:109));
         s.Cue(rise-.76,()=>Cue(solar?102:sky?104:111));
         s.Cue(rise,()=>Cue(25));s.Cue(cry,()=>Cue(stone?105:solar?103:104));
-        if(line==null)s.Cue(rise+.26,()=>PlayClip(SoundFile(id),false));
+        if(!sky)s.Cue(cry-(stone?.46:.24),()=>PlayClip(SoundFile(id),false));
+        else if(line==null)s.Cue(rise+.26,()=>PlayClip(SoundFile(id),false));
         Roll(s,t=>{
             double grow=Smooth((t-rise+.31)/.78),arrival=Smooth((t-rise+.08)/1.05);
             double power=Pulse(t-cry,2.76),wind=Smooth((t-cry+.72)/.57)*(1-Smooth((t-cry+.14)/.19));
             flash.Opacity=.69*Pulse(t-rise+.10,4.8)+.22*Pulse(t-cry,5);
             glow.Range=2.01+1.24*grow+1.72*power;
-            band.Opacity=Smooth((t-cry-.47)/.44);Canvas.SetTop(band,526+22*(1-band.Opacity));
-            double y=sky?.28+1.51*(1-arrival)+.105*Math.Sin(2.75*t):stone?.76*grow*(1-Smooth((t-cry+.45)/.45)):.25+.084*Math.Sin(2*t);
+            band.Opacity=Smooth((t-cry-(sky?.47:1.25))/.44);Canvas.SetTop(band,526+22*(1-band.Opacity));
+            double y=sky?.28+1.51*(1-arrival)+.105*Math.Sin(2.75*t):stone?.71*grow*(1-Math.Pow(Sat((t-rise-.37)/(cry-rise-.37)),2)):.28+.082*Math.Sin(2*t)+.21*wind;
             double turn=sky?-198*(1-arrival)+14*Math.Sin(t*2):stone?29*(1-arrival)-9*power:94*(1-arrival)+10*Math.Sin(1.74*t);
-            actor.pose(new Beat{clock=t,wind=wind,strike=power,act=Sat((t-cry+.5)/1.42)});
-            double size=(stone?2.16:sky?2.03:1.92)*grow*(1+.045*power)*(1-.105*band.Opacity);
+            double reveal=sky?0:1-Smooth((t-rise-(stone?.68:.12))/(stone?.91:1.25));
+            double slam=sky?0:Smooth((t-cry+.21)/.21)*(1-Smooth((t-cry)/.79));
+            double roar=Smooth((t-cry+.34)/.42)*(1-Smooth((t-cry-.69)/.55));
+            actor.pose(new Beat{clock=t,wind=wind,strike=sky?power:power*.38,act=Sat((t-cry+.5)/1.42),
+                gape=sky?-1:roar,fold=reveal,impact=slam});
+            double size=(stone?2.34:sky?2.03:1.97)*grow*(1+.045*power)*(1-.105*band.Opacity);
             actor.Place(FilmTransform(0,y,0,Math.Max(.0001,size),turn*m,sky?8*(1-arrival):0));
         });
     }
@@ -820,8 +830,8 @@ partial class Studio {
         }
         var move=MoveOf(f.a,false);var ink=elements[move[1]];string mine=SideColors[f.side];
         var s=Open(f,f.previous>0?"T R A N S F O R M":"D I M E N S I O N    S U M M O N",mine,ink[0]);var r=new Random(f.a+41);
-        double m=f.side==0?1:-1,R=f.previous>0?.55:.92;s.length=R+1.55;
-        var actor=Perform(f.a);actor.size*=1.08;s.scene.Children.Add(actor.shade);
+        double m=f.side==0?1:-1,R=f.previous>0?.55:.92;bool gate=f.a==127&&Carving.ImportedGate(127);bool wolf=Carving.ImportedFang(f.a);bool ritual=f.a==171&&Carving.ImportedKnight(171);s.length=R+(gate?3.45:wolf?3.68:ritual?3.65:1.55);
+        var actor=Perform(f.a);actor.size*=gate?1.01:1.08;s.scene.Children.Add(actor.shade);
         var card=f.a==999?FindCard(245):f.a>0&&NativeText.ContainsKey(f.a)?FindCard(f.a):null;
         Model3DGroup old=null;
         if(f.previous>0){old=Group(Sculpture(f.previous));s.scene.Children.Add(old);}
@@ -833,11 +843,32 @@ partial class Studio {
             double w=Sat((t-R)/.7);if(w<=0||w>=1)wave.Hide();else wave.Set(u=>new Point3D((.3+2.4*Math.Sqrt(w))*Math.Cos(u*6.2832),.05,(.3+2.4*Math.Sqrt(w))*Math.Sin(u*6.2832)),u=>.10*(1-w),s.eye);
         });
         for(int i=0;i<70;i++){double a=r.NextDouble()*6.283,q=.25+.55*r.NextDouble();s.sparks.Add(new Mote{born=R-.1+.6*r.NextDouble(),life=.7+.4*r.NextDouble(),at=new Point3D(q*Math.Cos(a),.05,q*Math.Sin(a)),speed=new Vector3D(-.8*Math.Sin(a),1.2+1.7*r.NextDouble(),.8*Math.Cos(a)),drag=.6,from=.06+.05*r.NextDouble(),to=.01,sprite=i%4==0?2:0,tint=i%3==0?4:i%2});}
-        double roar=R+.62;
+        double roar=R+(gate?1.27:wolf?1.71:.62);
+        if(wolf){
+            var moon=new Fx{s=s,m=m,a="#86B6EC",b="#F4FFFF",r=new Random(57)};
+            moon.Hoop(new Point3D(-.25*m,1.42,-.75),R+.56,2.38,1.12,"#D0EDFF");
+            for(int j=0;j<3;j++)
+                moon.Ring(new Point3D(0,.045+.05*j,0),roar-.25+.15*j,.91,.16,1.64,.044,"#9CDFFF");
+            moon.Sparks(new Point3D(0,.08,0),R+.38,1.69,32,1.04,1,1.12,.033);
+            s.Cue(roar-.29,()=>PlayClip(SoundFile(57),false));
+        }
+        if(gate){
+            var guardianFx=new Fx{s=s,m=m,a="#FFE672",b="#F7FEFF",r=new Random(127)};
+            string[] colors={"#49A7FF","#29EAA6","#FFCE42"};
+            for(int j=0;j<3;j++){
+                double at=R+.19+j*.29;
+                var center=new Point3D(0,.53+.52*j,0);
+                guardianFx.Ring(center,at,.84,.13,1.31,.063,colors[j]);
+                guardianFx.Sparks(center,at,.32,14,1.75,1,.49,.038);
+                foreach(int side in new[]{-1,1})
+                    guardianFx.Bolt(new Point3D(1.7*side,2.7+.23*j,-.58),center,at,.31,.043,.15,colors[j],1);
+            }
+            guardianFx.Hoop(new Point3D(0,1.12,-.64),roar,.88,1.45,"#FFE478");
+        }
         s.sparks.Add(new Mote{born=roar,life=.5,at=new Point3D(0,actor.size*.62,.2),from=.2,to=1.7,sprite=3,tint=1});
         var light=new PointLight(Colors.Black,new Point3D(0,1.4,1.2)){Range=6};s.scene.Children.Add(light);var tone=Col(mine);
-        s.Key(0,-1.9*m,1.7,4.9,0,.55,0,42);s.Key(R,-1.2*m,.85,4.4,0,.62,0,42);s.Key(R+.55,.6*m,.70,4.0,0,.82,0,41);s.Key(s.length,1.3*m,1.05,3.9,0,.80,0,40);
-        var shape=Placed(Outline(actor,new Beat(),new Beat{strike=.55},new Beat{wind=1},new Beat{clock=R+.52,act=.2,wind=.8},new Beat{clock=R+.72,act=.4,strike=.55}),FilmTransform(0,actor.aloft?.28:0,0,actor.size,14*m,0));
+        s.Key(0,-1.9*m,1.7,4.9,0,.55,0,42);s.Key(R,-1.2*m,.85,4.4,0,.62,0,42);s.Key(R+.55,.6*m,.70,gate?4.65:wolf?4.52:4.0,0,gate?1.06:wolf?1.04:.82,0,41);s.Key(s.length,1.3*m,1.05,3.9,0,.80,0,40);
+        var shape=Placed(Outline(actor,new Beat(),new Beat{strike=.55},new Beat{wind=1},new Beat{clock=R+.52,act=.2,wind=.8,howl=wolf?.5:0,gateRise=gate?.22:0},new Beat{clock=R+.72,act=.4,strike=.55,gateRise=gate?.31:0}),FilmTransform(0,actor.aloft?.28:0,0,actor.size,14*m,0));
         for(int k=1;k<4;k++){Hold(s,k,shape,60,94,1220,654);Near(s,k,shape,245);Hold(s,k,shape,60,94,1220,654);}filmed=s;filmSelf=actor;
         s.shake=t=>.035*Pulse(t-R,6)+.03*Pulse(t-roar,6);
         if(card!=null){
@@ -854,7 +885,7 @@ partial class Studio {
         else s.Cue(roar,()=>{if(move[0]=="breath"||move[0]=="bite")Cue(112);});
         Roll(s,t=>{
             double grow=Smooth((t-R)/.38),rise=1-grow;
-            var b=new Beat{clock=t,wind=Smooth((t-roar+.30)/.22)*(1-Smooth((t-roar)/.1)),strike=.55*Smooth((t-roar)/.14)*(1-Smooth((t-roar-.24)/.4)),act=Sat((t-roar+.3)/1)};
+            var b=new Beat{clock=t,ritual=ritual?Sat((t-R)/3.45):0,howl=wolf?Sat((t-R)/3.45):0,gateRise=gate?Sat((t-R+.01)/3.13):0,wind=Smooth((t-roar+.30)/.22)*(1-Smooth((t-roar)/.1)),strike=.55*Smooth((t-roar)/.14)*(1-Smooth((t-roar-.24)/.4)),act=Sat((t-roar+.3)/1)};
             actor.pose(b);
             actor.Place(FilmTransform(0,-.35*rise+(actor.aloft?.26*grow+.05*Math.Sin(t*3):0),0,Math.Max(.0001,actor.size*grow),14*m+150*rise,0));
             if(old!=null){double q=Smooth((t-.15)/.42);old.Transform=FilmTransform(0,.5*q,0,Math.Max(.0001,1.5*(1-q)),30+q*420,0);}

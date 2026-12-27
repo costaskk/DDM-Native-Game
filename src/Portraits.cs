@@ -349,6 +349,10 @@ partial class Studio {
             Rod(gold,P(0,.516,.241),P(0,.342,.245),.009,.01);
             Block(gold,0,.425,.24,.055,.036,.007);Block(tide,0,.425,.249,.042,.024,.004);
             Rod(gold,P(-.055,.349,.241),P(.049,.365,.238),.009,.008);
+            WindArms(core,stack);
+        }
+        void WindArms(Seat core,bool stack,bool imported=false){
+            string sea=imported?"#008454":"#03AB73",leaf=imported?"#12C585":"#23E898";
             foreach(int s in both){
                 var sh=P(.254*s,.347,.023);var el=stack?P(.271*s,.182,.06):P(.395*s,.224,.074);
                 var wrist=stack?P(.176*s,.102,.164):P(.265*s,.15,.235);

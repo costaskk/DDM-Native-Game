@@ -18,10 +18,10 @@ partial class Studio {
         34,36,61,99,178,213,289,290,352,354,356,243,244,245,
         215,216,217,218,219,220,256,257,258
     };
-    bool Original(int id){return FindCard(id).mesh||faithfulModels.Contains(id);}
-    string OriginText(int id){return HasStand(id)?(ShowStand(id)?"MOD STANDEE":id==243&&Carving.HasSkyMesh()?"IMPORTED 3D":"REBUILT 3D"):Original(id)?"ORIGINAL MODEL":"AI INTERPRETATION";}
+    bool Original(int id){return Carving.ImportedFang(id)||Carving.ImportedKnight(id)||FindCard(id).mesh||faithfulModels.Contains(id);}
+    string OriginText(int id){return (Carving.ImportedFang(id)||(Carving.ImportedCurse(id)||Carving.ImportedKnight(id))&&!ShowStand(id))?"IMPORTED 3D":HasStand(id)?(ShowStand(id)?"MOD STANDEE":(Carving.ImportedGate(id)||Carving.ImportedGod(id))?"IMPORTED 3D":"REBUILT 3D"):Original(id)?"ORIGINAL MODEL":"AI INTERPRETATION";}
     string OriginInk(int id){return Original(id)?Gold:Violet;}
-    string OriginNote(int id){return ShowStand(id)?"Illustrated tabletop figure from the mod.":id==243&&Carving.HasSkyMesh()?"Supplied Slifer mesh with native animation.":id==171?"Dark Magician mesh adapted for Black Chaos.":FindCard(id).mesh?"Supplied with the Workshop files.":id==55||id==334||id==34?"Adapted from a Workshop mesh.":faithfulModels.Contains(id)?"Rebuilt from the supplied artwork.":FindCard(id).r[4]=="Item"?"Item designed by AI from the die's name and effect.":"Designed by AI from the die's name, type and ability.";}
+    string OriginNote(int id){return Carving.ImportedFang(id)?"Supplied Silver Fang mesh and motion.":ShowStand(id)?"Illustrated tabletop figure from the mod.":Carving.ImportedKnight(id)?(id==118?"Forbidden Memories mesh with native motion.":"Supplied Black Chaos mesh and motion."):Carving.ImportedCurse(id)?(id==34?"Workshop Gaia riding the supplied dragon.":"Supplied Curse of Dragon sculpt."):Carving.ImportedGate(id)?(id==127?"Supplied Gate Guardian mesh and motion.":"From the supplied Gate Guardian mesh."):Carving.ImportedGod(id)?"Supplied 3D mesh with native animation.":id==171?"Dark Magician mesh adapted for Black Chaos.":FindCard(id).mesh?"Supplied with the Workshop files.":id==55||id==334||id==34?"Adapted from a Workshop mesh.":faithfulModels.Contains(id)?"Rebuilt from the supplied artwork.":FindCard(id).r[4]=="Item"?"Item designed by AI from the die's name and effect.":"Designed by AI from the die's name, type and ability.";}
     static bool artLists; // false shows the 3D models, true the card artwork
     // List tile: the live 3D figure, or the artwork when asked for.
     void Pictured(int id,double x,double y,double w,double h,int radius,Panel into=null){

@@ -10,7 +10,7 @@ partial class Studio {
         foreach(int id in libraryIDs){if(Miniature(id).model.Children.Count==0)throw new Exception("Model preview "+id);if(minis.Count>60)minis.Clear();}
         browse=0;OpenLibrary();int all=Shown().Length;Snapshot("arena-library");
         ArenaKeys(8);int own=Shown().Length;if(source!=1||Shown().Any(i=>!Original(libraryIDs[i])))throw new Exception("Original models filter");Snapshot("arena-originals");
-        ArenaKeys(8);if(own+Shown().Length!=all||all!=libraryIDs.Length||own!=Directory.GetFiles("Art","*.mesh").Select(f=>int.Parse(Path.GetFileNameWithoutExtension(f))).Union(faithfulModels).Count(libraryIDs.Contains)||Shown().Any(i=>Original(libraryIDs[i])))throw new Exception("Model categories");
+        ArenaKeys(8);if(own+Shown().Length!=all||all!=libraryIDs.Length||own!=Directory.GetFiles("Art","*.mesh").Select(f=>int.Parse(Path.GetFileNameWithoutExtension(f))).Union(faithfulModels).Union(libraryIDs.Where(Carving.ImportedFang)).Union(libraryIDs.Where(Carving.ImportedKnight)).Count(libraryIDs.Contains)||Shown().Any(i=>Original(libraryIDs[i])))throw new Exception("Model categories");
         ArenaKeys(8);if(Shown().Length!=29)throw new Exception("Workshop filter");Snapshot("guest-library");source=2;Refilter();ArenaKeys(16);if(Shown().Any(i=>FindCard(libraryIDs[i]).r[4]!="Dragon"))throw new Exception("Type filter");
         ArenaKeys(128);if(Shown().Any(i=>FindCard(libraryIDs[i]).r[3]!="1")||Array.IndexOf(Shown(),browse)<0)throw new Exception("Level filter");
         source=kindPick=levelPick=0;hunt="no such die";Refilter();ArenaKeys(1024);ArenaKeys(16384);hunt="kuriboh";Refilter();if(!Shown().Contains(browse)||Shown().Length<2)throw new Exception("Search");
