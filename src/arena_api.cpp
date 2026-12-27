@@ -32,6 +32,11 @@ API const char *arena_text(int command) {
         return "";
     return match->menu[command].label.c_str();
 }
+API int arena_roll_odds(int *buf,int length) {
+    if(!match||!buf||match->phase!=Roll||length!=int(match->menu.size())*6)return 0;
+    match->rollOdds(buf);
+    return 1;
+}
 API int arena_read(int *buf, int length) {
     if (!match || !buf || length < 640)
         return 0;

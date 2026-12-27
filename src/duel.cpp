@@ -7,17 +7,13 @@ void Game::roll(int mask) {
     selected = mask;
     eligible = 0;
     ddm::Roll values{};
-    int n = 0, pair = 0;
-    int seen[5]{};
+    int n = 0;
     events.clear();
     for (int j = 0; j < 15; j++)
         if (mask & (1 << j)) {
             int id = player.deck[j];
             int face = card(id).faces[randomDie()], level = face / 10 == Summon ? face % 10 : 0;
-            if (level) {
-                if (++seen[level] >= 2)
-                    pair = level;
-            } else if (!skipCrests && !(face/10==Magic && magicLocked()))
+            if (!level && !skipCrests && !(face/10==Magic && magicLocked()))
                 gain(active, Crest(face / 10), face % 10);
             if (n)
                 events += "   /   ";
@@ -26,21 +22,33 @@ void Game::roll(int mask) {
             faces[n] = face;
             values[n++] = {unsigned(id), unsigned(level)};
         }
+    eligible=matchRoll(values);
+    phase = eligible ? Pick : Commands;
+    if (!redo && ((!eligible && count(266, active)) || count(275, active)))
+        offer(266, active, -1, -1);
+
+    if (eligible)
+        events += "    •    Summon ready";
+}
+int Game::matchRoll(const ddm::Roll &values) const {
+    const auto &player=team[active];
+    int pair=0,seen[5]{},allowedDice=0;
+    for(auto die:values)if(die.crest&&++seen[die.crest]>=2)pair=die.crest;
     auto choice = ddm::dimension(field(), active, values, pair);
     if (player.count < 10 && freeSlot() >= 0 && choice.status != ddm::Choice::Failed) {
         if (choice.replace)
-            eligible = choice.mask;
+            allowedDice = choice.mask;
         else if (pair)
             for (int j = 0; j < 3; j++)
                 if (values[j].crest == unsigned(pair))
-                    eligible |= 1 << j;
+                    allowedDice |= 1 << j;
     }
     if (!pair && seen[4] && player.count < 10 && freeSlot() >= 0)
         for (int j = 0; j < 3; j++)
             if (values[j].id == 357 && values[j].crest == 4)
                 for (int k = 0; k < 15; k++)
                     if (player.deck[k] == 72 && player.state[k] == 2)
-                        eligible |= 1 << j;
+                        allowedDice |= 1 << j;
     // A reduced level is optional. Only match the rolled Summon faces.
     if(player.count<10 && freeSlot()>=0 && choice.status!=ddm::Choice::Failed && !count(209)){
         for(int j=0;j<3;j++)if(values[j].crest){
@@ -48,10 +56,10 @@ void Game::roll(int mask) {
             for(int k=j+1;k<3;k++)if(values[k].crest){
                 int other=summonLevel(active,values[k].id);
                 if(std::max(low,other)<=int(std::min(values[j].crest,values[k].crest)) &&
-                   (low<int(values[j].crest)||other<int(values[k].crest)))eligible|=(1<<j)|(1<<k);
+                   (low<int(values[j].crest)||other<int(values[k].crest)))allowedDice|=(1<<j)|(1<<k);
             }
         }
-        if(player.cyberHand && (seen[3]>=2||(!count(371,active)&&seen[2]>=2)))eligible|=16;
+        if(player.cyberHand && (seen[3]>=2||(!count(371,active)&&seen[2]>=2)))allowedDice|=16;
     }
     // A prepared special dimension still uses a real six-square placement.
     if (player.count < 10 && freeSlot() >= 0)
@@ -59,16 +67,48 @@ void Game::roll(int mask) {
             const auto &d = card(player.deck[k]);
             if (player.state[k] == 0 && d.level == 4 && d.kind != 6 &&
                 ((hyperRoll && d.kind == 0) || (specialRoll && seen[3] >= 2)))
-                eligible |= 8;
+                allowedDice |= 8;
         }
     if (summoned)
-        eligible = 0;
-    phase = eligible ? Pick : Commands;
-    if (!redo && ((!eligible && count(266, active)) || count(275, active)))
-        offer(266, active, -1, -1);
-
-    if (eligible)
-        events += "    •    Summon ready";
+        allowedDice = 0;
+    return allowedDice;
+}
+// Score legal commands without touching the random stream, board or replay.
+// Crest totals are in sixths. Summon odds count matching outcomes out of 216.
+void Game::rollOdds(int *scores) const {
+    auto &p=team[active];
+    struct PoolDie {int gains[5]{},stars=0,level=0;};
+    PoolDie dice[15]{};
+    bool muted=magicLocked();
+    for(int k=0;k<15;++k)for(int f:card(p.deck[k]).faces){
+        int kind=f/10;
+        if(kind==Summon){dice[k].stars++;dice[k].level=f%10;}
+        else if(!skipCrests&&!(muted&&kind==Magic))dice[k].gains[kind]+=f%10;
+    }
+    Game preview=*this;
+    preview.menu.clear();
+    preview.layouts();
+    bool canPlace=preview.menu.size()>1;
+    for(auto &action:menu){
+        std::fill_n(scores,6,0);
+        int slots[3]{},n=0;
+        for(int k=0;k<15;++k)if(action.aux&(1<<k)){
+            slots[n++]=k;
+            for(int c=0;c<5;c++)scores[c]+=dice[k].gains[c];
+        }
+        // Each die has a single summon level, possibly repeated on several faces.
+        if(canPlace)for(int bits=0;bits<8;++bits){
+            ddm::Roll roll{};
+            int weight=1;
+            for(int j=0;j<3;j++){
+                int k=slots[j];auto &d=dice[k];bool star=(bits&(1<<j))!=0;
+                roll[j]={unsigned(p.deck[k]),star?unsigned(d.level):0u};
+                weight*=star?d.stars:6-d.stars;
+            }
+            if(weight&&matchRoll(roll))scores[Summon]+=weight;
+        }
+        scores+=6;
+    }
 }
 void Game::layouts() {
     array<bool, N> edge{};

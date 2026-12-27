@@ -43,6 +43,8 @@ for row in roster:
     files.extend(['Masters/'+stem+'.mesh','Masters/'+stem+'.skin.png'])
 files.extend('Prints/die'+str(i)+'.png' for i in range(11))
 files.extend('Prints/'+str(i)+'.png' for i in range(371,400))
+files.extend('Prints/stand-'+str(i)+('.jpg' if i in (36,124,171) else '.png')
+             for i in (36,124,125,126,127,171,243,244,245))
 files.extend('Audio/'+p.name for p in Path('Game/Audio').iterdir() if p.suffix in ('.wav','.tsv'))
 files.extend(f'Rivals/{i}.png' for i in range(1,103))
 for line in Path('Game/Native.tsv').read_text(encoding="utf8").splitlines():
@@ -70,7 +72,7 @@ for clip,digest in pack.items():
         raise ValueError('Restore the release copy of '+clip)
     files.append(clip)
 readme="""Dungeon Dice Monsters    /    Native Duel
-Workshop Edition 1.1.0 for Windows x64
+Workshop Edition 1.1.1 for Windows x64
 
 Extract the entire folder to a writable location. Open NativeDuel.exe.
 Requires Windows with .NET Framework 4.8. No ROM, BIOS or network required.
@@ -139,7 +141,10 @@ rules until the match ends. Retain all the included DLLs and tables.
 Press F or click the touchpad in the pool, die picker or shop to inspect
 a figure. Arrows rotate and zoom. Q/E cycle, Enter previews a summon,
 Space previews an attack, D previews defeat, and Escape returns.
-These previews have no effect on a duel.
+In the figure viewer, V or Create switches between the animated model
+and the supplied tabletop standee for Curse of Dragon, Sanga, Kazejin,
+Suijin, Gate Guardian, Magician of Black Chaos and the three Egyptian
+Gods. Choices are saved per monster. Battle scenes stay animated.
 
 Attacks, guards, counters, direct hits and defeats play as short battle
 scenes. Enter or Escape skips one. Space or D speeds it up. Pause, then
@@ -147,7 +152,21 @@ Battle scenes, chooses Full, Fast, Brief or Off. The choice is remembered.
 
 In Free Duel, choose one of ten pools or replace individual dice. Q and E switch sides.
 Use Space in setup to toggle CPU or shared local play. Enter selects.
-Select a checked die to clear its slot, then select another die.
+Select the best three dice with 1–7 or Q/E (L1/R1). Auto is the computer
+pick. Move, Attack, Defense, Magic and Trap maximize expected crests.
+Summon maximizes the chance of a legal match. The choice lasts for the
+duel session for that seat. Space / Square rolls your selection. D or
+Triangle immediately rolls the suggested three for that priority.
+Picking a fourth die replaces the oldest selection. Click a checked die
+to remove it. Historical rules keep the original roll recommendation.
+
+Click a friendly monster and then its legal destination or attack target.
+During orders Q/E or L1/R1 changes units. C or L3 aims a move with the
+arrows or D-pad. Enter / Cross commits it. Esc / Circle cancels aiming.
+Use the action buttons on the full board or press F for all options.
+End turn immediately with Space / Square or the End turn button.
+A turn without orders and a hit without a defensive choice advance after
+a short delay. Effects and costs still use the legal command menu.
 Roll three dice. Matching Summon levels allow a six-tile placement.
 During placement, move the unfolded die with the arrows, D-pad or left
 stick. Q/E or L1/R1 rotate it. Space or Square cycles legal patterns at

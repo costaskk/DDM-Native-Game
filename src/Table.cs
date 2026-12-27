@@ -318,6 +318,7 @@ partial class Studio {
         var ghost=new HashSet<int>();var targets=new HashSet<int>();
         if(Phase==2){ghost.UnionWith(netPreview);pos=Anchor;}
         if(Phase==3||Phase==5||Phase==2)foreach(int j in Phase==2?groups.Select(g=>g[0]):groups[sel])targets.Add(Cmd(j,3));
+        DirectTargets(targets);
         var pieces=Enumerable.Repeat(-1,247).ToArray();
         for(int i=0;i<22;i++)if(Unit(i,0)>0)pieces[Unit(i,2)]=i;
         var bases=new[]{Flatten(Plinth(0)),Flatten(Plinth(1))};
@@ -338,8 +339,10 @@ partial class Studio {
             if(owner>=0){
                 int id=lord?-owner:Unit(k,0);
                 int figure=Sphere(k)?999:id;double yaw=owner==0?35:-35,size=lord?1.42:1.30;
-                Model3DGroup model=Sculpture(figure);
-                if(animateBoard&&figure>0&&(figure==400||(NativeText.ContainsKey(figure)&&FindCard(figure)!=null&&FindCard(figure).mesh))){
+                bool printed=ShowStand(figure);
+                if(printed){yaw=owner==0?10:-10;size=1.1;}
+                Model3DGroup model=printed?Stand(figure):Sculpture(figure);
+                if(!printed&&animateBoard&&figure>0&&(figure==400||(NativeText.ContainsKey(figure)&&FindCard(figure)!=null&&FindCard(figure).mesh))){
                     double offset=cell*.31;
                     if(figure==209){
                         // This 68k-vertex crystalline relic can float intact on the small board.

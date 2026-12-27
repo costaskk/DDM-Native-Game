@@ -10,7 +10,7 @@ using System.Windows.Media.Media3D;
 // speed lines, light changes and the ghosts a fast attacker leaves behind.
 partial class Studio {
     static Geometry Letters(string words,string face,double size,bool slant){
-        var text=new FormattedText(words,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface(new FontFamily(face),slant?FontStyles.Italic:FontStyles.Normal,FontWeights.Black,FontStretches.Normal),size,Brushes.White);
+        var text=new FormattedText(words,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface(new FontFamily(face),slant?FontStyles.Italic:FontStyles.Normal,FontWeights.Black,FontStretches.Normal),size,Brushes.White,1.0);
         var g=text.BuildGeometry(new Point());g.Freeze();return g;
     }
     // Lettering with a dark outline and a coloured edge, scaled to fit a width.

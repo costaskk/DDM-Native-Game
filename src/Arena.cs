@@ -21,6 +21,7 @@ partial class Studio {
     [DllImport(Engine)] internal static extern void arena_rival(int id);
     [DllImport(Engine)] internal static extern int arena_step(int command);
     [DllImport(Engine)] internal static extern void arena_level(int sharp);
+    [DllImport(Engine)] internal static extern int arena_roll_odds([Out]int[] data,int size);
     [DllImport(Engine)] internal static extern int arena_read([Out]int[] data,int size);
     [DllImport(Engine)] internal static extern IntPtr arena_text(int command);
     }
@@ -275,9 +276,9 @@ partial class Studio {
         int v=arena_read(state,state.Length);
         if(v<0){state=new int[-v];v=arena_read(state,state.Length);}
         if(v==0)throw new InvalidOperationException("Native session unavailable");
-        clockAI=0;sel=choice=0;groups.Clear();peek=false;
+        clockAI=0;walkAim=false;sel=choice=0;groups.Clear();peek=false;
         if(Phase==0){
-            verdictDue=false;mask=Cmd(state[6],6);rollCursor=15;return;
+            verdictDue=false;lastOrder=-1;PrepareRoll();return;
         }
         if(Phase==6)return;verdictDue=false;
         // Placement groups share a summon square. Actions share a caster and verb.
@@ -290,11 +291,14 @@ partial class Studio {
         }
     }
     void Execute(int i){
-        if(i<0||InShot||(!CPU&&Phase==2&&Cmd(i,0)==2&&i!=legalNet))return;
+        if(i<0||i>=state[5]||InShot||(!CPU&&Phase==2&&Cmd(i,0)==2&&i!=legalNet))return;
         int verb=Cmd(i,0),a=Cmd(i,1),b=Cmd(i,2);var old=state.Take(640).ToArray();
         int[] layout=verb==2?NetOf(i):null;
+        int previousActor=Phase==4||Phase==5?lastOrder:a;
+        if(Phase==3)lastOrder=a;
+        if(verb==7||verb==0)lastOrder=-1;
         if(arena_step(i)==0)return;
-        history.Add(i);ReadArena();Chronicle(old);Credit(old,verb,a,b);if(verb==4)Cue(18);else if(verb==6||verb==15||verb==17||verb==21)Cue(27);if(rivalMatch&&Phase==6&&!exhibition){
+        history.Add(i);ReadArena();if(Phase==3&&!CPU&&previousActor>=0)FocusUnit(previousActor);Chronicle(old);Credit(old,verb,a,b);if(verb==4)Cue(18);else if(verb==6||verb==15||verb==17||verb==21)Cue(27);if(rivalMatch&&Phase==6&&!exhibition){
             if(career)RecordOutcome();else FinishRound(state[4]==0);
         }
         var hud=hudSeen;if(hud!=null)hud=(int[])hud.Clone();
@@ -302,21 +306,34 @@ partial class Studio {
         // Header changes are shown after the scene that caused them.
         Capture(old,verb,a,b,layout);if(InShot&&hud!=null&&!testing){hudSeen=hud;hudLate=true;}if(!InShot){if(verdictDue)Verdict();else TurnBanner();}
     }
+    int lastOrder=-1;
     void CpuTick(){
-        if(InShot||InStory||setup||paused||opening!=null||!CPU||++clockAI<16)return;
+        if(InShot||InStory||home||setup||paused||opening!=null||Phase==6||inspecting)return;
+        if(!CPU){
+            if(state[5]!=1)return;
+            int only=Cmd(0,0);
+            if(only!=7&&only!=8&&only!=13&&only!=18)return;
+            if(++clockAI<20)return;
+            Execute(0);return;
+        }
+        if(++clockAI<16)return;
         int i=state[6];
         Execute(i);
     }
     void ToggleDie(int i){
         if(i<15){
             if(state[16+22*state[1]+7+i]!=0)return;
-            if((mask&(1<<i))!=0)mask^=1<<i;
-            else if(Enumerable.Range(0,15).Count(j=>(mask&(1<<j))!=0)<3)mask|=1<<i;
+            customRoll=true;
+            if((mask&(1<<i))!=0){mask^=1<<i;pickedOrder.Remove(i);}
+            else{
+                if(pickedOrder.Count==3){mask&=~(1<<pickedOrder[0]);pickedOrder.RemoveAt(0);}
+                mask|=1<<i;pickedOrder.Add(i);
+            }
             rollCursor=i;ArenaDraw();return;
         }
         for(int j=0;j<state[5];j++)if(Cmd(j,6)==mask){Execute(j);return;}
     }
-    void PickGroup(int i){if(sel==i)Execute(Current);else{sel=i;choice=0;ArenaDraw();}}
+    void PickGroup(int i){walkAim=false;if(sel==i||(Phase==3&&Cmd(groups[i][0],0)==7)){Execute(groups[i][i==sel?choice:0]);return;}sel=i;choice=0;ArenaDraw();}
     void CycleTarget(int dx){choice=Wrap(choice+dx,groups[sel].Count);ArenaDraw();}
     // A movable preview is UI state only. The six cells must match a command
     // issued by the active rules DLL before Enter, a click or Cross can commit.
@@ -392,6 +409,7 @@ partial class Studio {
             else MoveNet(p%19-Anchor%19,p/19-Anchor/19,0);
             return;
         }
+        if(Phase==3&&DirectClick(p))return;
         if(Current>=0&&Cmd(Current,3)==p){Execute(Current);return;}
         for(int t=0;t<groups.Count;t++){
             int j=(sel+t)%groups.Count;
@@ -456,6 +474,11 @@ partial class Studio {
             if(ok){PauseChoice(pausedRow);return;}
             if(back)paused=false;else pausedRow=Wrap(pausedRow+dy,5);confirmLoss=false;notice="";ArenaDraw();return;
         }
+        if(!CPU&&Phase==3){
+            if(walkAim&&(back||(keys&128)!=0)){walkAim=false;ArenaDraw();return;}
+            if((keys&128)!=0){StartWalk();return;}
+            if(walkAim&&(dx!=0||dy!=0)){AimWalk(dx,dy);return;}
+        }
         if(back&&Phase==2&&!CPU){Execute(state[5]-1);return;}
         if(back||(keys&64)!=0){confirmLoss=false;notice="";paused=true;pausedRow=0;ArenaDraw();return;}
         if(CPU)return;
@@ -465,7 +488,9 @@ partial class Studio {
             if((keys&8)!=0){PreviewNet(state[6]);ArenaDraw();return;}
             MoveNet(dx,dy,shoulder);return;
         }
-        if((keys&8)!=0){Execute(state[6]);return;}
+        if(Phase==0&&shoulder!=0){ChooseFocus(Priority+shoulder);return;}
+        if(Phase==3&&shoulder!=0){NextUnit(shoulder);return;}
+        if((keys&8)!=0){Execute(Phase==0&&rollScores!=null?recommended[Priority]:state[6]);return;}
         if(Phase==0){
             if(ok){ToggleDie(rollCursor);return;}
             if((keys&4)!=0){ToggleDie(15);return;}
@@ -474,7 +499,8 @@ partial class Studio {
         }else{
             if(ok){Execute(Current);return;}
             if((keys&4)!=0){Execute(Phase==3?groups[0][0]:state[5]-1);return;}
-            if(dx!=0||shoulder!=0){CycleTarget(dx+shoulder);return;}
+            if(Phase!=3&&groups[sel].Count==1&&dx+shoulder!=0)dy=dx+shoulder;
+            else if(dx!=0||shoulder!=0){CycleTarget(dx+shoulder);return;}
             sel=Wrap(sel+dy,groups.Count);choice=0;
         }
         ArenaDraw();

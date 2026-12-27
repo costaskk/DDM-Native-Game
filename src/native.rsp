@@ -1,5 +1,7 @@
 src\Shared.cs
 src\Arena.cs
+src\Flow.cs
+src\WorkshopForms.cs
 src\ArenaBoard.cs
 src\Table.cs
 src\Cinematics.cs

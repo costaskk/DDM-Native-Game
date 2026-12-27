@@ -46,6 +46,24 @@ int main() {
     }
     Game start(123, deck);
     assert(start.menu.size() == 455);
+    {
+        auto before=start.rng;
+        vector<int> odds(455*6);
+        start.rollOdds(odds.data());
+        assert(start.rng==before && start.phase==Roll);
+        int stars=0,totals[5]{};
+        for(int f:card(2).faces){
+            if(f/10==Summon)stars++;else totals[f/10]+=f%10;
+        }
+        for(int j=0;j<455;j++){
+            for(int k=0;k<5;k++)assert(odds[6*j+k]==3*totals[k]);
+            assert(odds[6*j+5]==stars*stars*(18-2*stars));
+        }
+        start.path.fill(1);
+        start.rollOdds(odds.data());
+        assert(!odds[5]);
+        start.path.fill(0);start.path[home(0)]=1;start.path[home(1)]=2;
+    }
     assert(!start.step(-1) && !start.step(455));
     for (int s : {0, 1}) {
         int e = 1 - s;

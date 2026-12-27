@@ -281,9 +281,18 @@ partial class Studio {
         // folds its claws into its waist and the water spirit flares below it.
         void Tribunal(int id){
             bool stack=id==127;
+            if(stack){
+                foreach(int s in both){
+                    Joint(P(.11*s,.412,-.067),new Vector3D(1,.1,s*.31),2,-s*12,s*23);
+                    Tube("#123BBA",.77,.091*s,.445,-.063,.076,.085,.261*s,.273,-.041,.103,.119,.356*s,.09,.024,.112,.128,.401*s,-.073,.122,.138,.141);
+                    Fin("#2765E4","#171E69",P(.227*s,.329,.017),P(.413*s,-.069,.243),.097,.071);
+                    Egg("#132061",.391*s,-.057,.139,.149,.061,.17);
+                }
+                Body();
+            }
             if(stack||id==126)ElementBody(126,0,stack?.88:1,stack);
-            if(stack||id==125)ElementBody(125,stack?.433:0,stack?.82:1,stack);
-            if(stack||id==124)ElementBody(124,stack?.783:0,1,stack);
+            if(stack||id==125)ElementBody(125,stack?.403:0,stack?.79:1,stack);
+            if(stack||id==124)ElementBody(124,stack?.762:0,1,stack);
             Drive(P(0,.29,0),-6,9,-14);
         }
         void ElementBody(int id,double y0,double scale,bool stack){
@@ -296,26 +305,15 @@ partial class Studio {
                 bob.OffsetY=(stack?.014:.026)*Math.Sin(2.8*q.clock+order*1.7)+order*(.077*q.wind-.026*q.strike+.12*q.fall);
                 bob.OffsetZ=.054*Math.Sin(.62+order*.72)*q.strike;
             });
-            if(id==126)WaterForm(core);
+            if(id==126)WaterForm(core,stack);
             if(id==125)WindForm(core,stack);
-            if(id==124)ThunderForm(core,stack);
+            if(id==124){if(stack)ThunderForm(core,true);else ThunderIdol(core);}
             Body();
         }
-        void WaterForm(Seat core){
-            const string violet="#5935BB",blue="#35268E",light="#986CFF",ice="#91E4FF";
+        void WaterForm(Seat core,bool combined){
+            const string blue="#28238D",ice="#91E4FF";
             Tube(blue,1,0,.012,0,.01,.01,0,.081,0,.177,.12,0,.198,0,.276,.204,0,.379,0,.223,.15,0,.471,0,.106,.08);
-            foreach(int s in both){
-                for(int j=0;j<4;j++){
-                    int k=j;
-                    Hinge(core.g,P(.088*s,.361,0),Z1,s*(3+j),s*(12+j*4),s*35);
-                    Sheet(j%2==0?violet:"#7753D5",blue,13,9,(u,v)=>{
-                        double b=Math.Sin(Math.PI*v),r=.037+.067*b+.025*v;
-                        return P(s*(.063+(.354-.068*k)*v+(u-.5)*r*1.96),.406+(.091-.148*k)*v-.041*b+(u-.5)*r*(.73-.41*k),.029+.021*k+.096*b-.049*Math.Pow(2*u-1,2)-.112*v);
-                    },.033);
-                }
-                Sit(core);
-                Curve(light,.022,.004,P(.085*s,.442,.123),P(.171*s,.443,.085),P(.155*s,.579,.034));
-            }
+            TideMantle(core,combined);
             Hinge(core.g,P(0,.4,.066),X1,5,21,-24);
             var mask=Here();
             Egg(blue,0,.43,.132,.178,.172,.074);
@@ -332,7 +330,7 @@ partial class Studio {
             for(int j=0;j<3;j++)Jewel(P(0,.146-.044*j,.16-.032*j),.027,blue,ice);
         }
         void WindForm(Seat core,bool stack){
-            const string sea="#079B73",leaf="#1BDB95",tide="#035446";
+            const string sea="#03AB73",leaf="#23E898",tide="#035446";
             Egg(sea,0,.266,0,.264,.217,.151);
             foreach(int s in both){
                 Egg(sea,.122*s,.269,.054,.137,.116,.139);
@@ -353,16 +351,19 @@ partial class Studio {
             Rod(gold,P(-.055,.349,.241),P(.049,.365,.238),.009,.008);
             foreach(int s in both){
                 var sh=P(.254*s,.347,.023);var el=stack?P(.271*s,.182,.06):P(.395*s,.224,.074);
-                var wrist=stack?P(.176*s,.102,.164):P(.225*s,.105,.295);
+                var wrist=stack?P(.176*s,.102,.164):P(.265*s,.15,.235);
                 Hinge(core.g,sh,new Vector3D(1,.32*s,.1),4*s,stack?-20:-54,s*55);
-                Rod(sea,sh,el,.097,.083,12);
+                Egg(sea,sh.X,sh.Y,sh.Z,.111,.106,.112);
+                Rod(sea,sh,el,.101,.091,16);Egg(sea,el.X,el.Y,el.Z,.096,.098,.099);
                 Hinge(part,el,X1,3,-34,44);
-                Rod(sea,el,wrist,stack?.084:.119,.063,14);
+                Rod(sea,el,wrist,stack?.084:.115,.069,18);
+                Egg(sea,(el.X+wrist.X)*.5,(el.Y+wrist.Y)*.5,(el.Z+wrist.Z)*.5,.108,.107,.116);
                 Loop(leaf,wrist,el-wrist,.068,.011,18);Egg(sea,wrist.X,wrist.Y,wrist.Z,.077,.068,.075);
-                Hinge(part,wrist,Z1,s*5,32*s,31);
+                Hinge(part,wrist,Z1,s*5,32*s,31);var palmRig=Here();
                 for(int i=0;i<4;i++){
                     var a=wrist+new Vector3D(s*.019*(i-1),.021*(i-1),.036);
-                    Curve(leaf,.022,.002,a,a+new Vector3D(-s*.036,.008,.076),a+new Vector3D(-s*(stack?.067:.096),-.055,.153));
+                    Flex(palmRig.g,a,X1,.48*i,4,19+3*i,23);
+                    Curve(leaf,.024,.008,a,a+new Vector3D(-s*.048,.013,.067),a+new Vector3D(-s*(stack?.083:.126),-.028,.132),a+new Vector3D(-s*(stack?.103:.166),-.088,.141));
                 }
             }
         }
@@ -390,11 +391,16 @@ partial class Studio {
                 Rod("#FF2718",P(.012*s,.46,.191),P(.079*s,.493,.182),.016,.005);
                 Egg(hi,.031*s,.471,.202,.012,.009,.005);
             }
+            foreach(int s in both){
+                Curve(yellow,.019,.016,P(.054*s,.592,.006),P(.213*s,.611,-.075),P(.342*s,.449,-.064));
+                Egg(yellow,.218*s,.599,-.067,.07,.07,.069);
+            }
+            Egg(yellow,0,.686,.006,.071,.071,.073);
             Plate(yellow,dark,P(0,.451,.19),P(0,.293,.224),new Vector3D(.104,0,0),new Vector3D(0,0,.047));
             Fin(hi,yellow,P(0,.657,0),P(0,.557,.155),.068,.056);
             foreach(int s in both){
-                var sh=P(.379*s,.39,.01);var el=P(.51*s,tall?-.042:.184,.056);
-                var palm=P(.418*s,tall?-.503:-.046,.263);
+                var sh=P(.379*s,.39,.01);var el=P(.506*s,tall?-.062:.184,.056);
+                var palm=P(.397*s,tall?-.57:-.046,.263);
                 Hinge(core.g,sh,new Vector3D(1,.11*s,.07*s),s*3,-58+13*s,49);
                 Egg(yellow,sh.X,.389,0,.141,.129,.125);
                 Loop(dark,sh,el-sh,.128,.018,22);

@@ -104,16 +104,17 @@ partial class Studio {
         // Segmented body and a separately hinged neck, jaw assembly and wing spars.
         void Serpent(int id){
             bool red=id==243,ice=id==203,crystal=!ice&&!red;
-            string hide=red?"#E22D3A":ice?"#C9E2F8":"#DEF3FF";
+            string hide=red?"#BF1832":ice?"#C9E2F8":"#DEF3FF";
             string ridge=red?"#800F29":ice?"#799DC6":"#787EAF";
-            string ventral=red?"#353143":ice?"#FACA82":"#9396BB";
+            string ventral=red?"#CD8A3B":ice?"#FACA82":"#9396BB";
             string edge=red?"#55203A":ice?"#B1D7FF":"#F3CE69";
             string[] gems={"#FB4460","#FC8846","#ECCD2B","#21DC96","#5CECFF","#2F6DD4","#B252E8"};
             Func<double,Point3D> path=t=>{
                 if(red){
                     // Coiling tail rises into an S neck beneath the two jaws.
-                    double a=t*10.36-4.9,r0=.54-.23*t;
-                    return P(Math.Sin(a)*r0*(1-Smooth((t-.58)/.44)),.072+.96*t*t+.052*Math.Sin(12*t),Math.Cos(a)*r0-.16+.201*t*t);
+                    double a=t*12.3-7.12,r0=.83-.48*t;
+                    double lift=Smooth((t-.47)/.53);
+                    return P(Math.Sin(a)*r0*(1-lift),.14+.91*lift+.103*Math.Sin(t*13+.8),Math.Cos(a)*r0-.135+.36*lift);
                 }
                 double angle=(t-.55)*(ice?6.6:9.55);
                 double r=(ice?.35:.49)*Math.Pow(1-t,.56);
@@ -128,7 +129,7 @@ partial class Studio {
                 if(red&&j==43)Hinge(part,last,new Vector3D(1,.31,0),3,14,27);
                 if(!red&&j==33)Joint(last,new Vector3D(1,.34,0),2.3,17,42);
                 if(!red&&j==43)Joint(last,new Vector3D(1,.31,0),3,18,53);
-                double r=red?.008+.089*Math.Sin(t*2.39):.01+.106*Math.Sin(t*2.52);
+                double r=red?.009+.104*Math.Sin(t*2.39):.01+.106*Math.Sin(t*2.52);
                 Rod(hide,last,cur,r*.99,r,14);
                 Egg(hide,cur.X,cur.Y,cur.Z,r,r,r);
                 if(j%2==0){
@@ -147,7 +148,7 @@ partial class Studio {
                     var tangent=cur-last;tangent.Normalize();
                     var front=new Vector3D(0,-tangent.Z,tangent.Y);front.Normalize();
                     var blade=cur+front*(r*.94);
-                    Plate("#46354A","#22182E",blade+tangent*.042,blade-tangent*.047,new Vector3D(r*.68,0,0),front*.017);
+                    Plate("#E9B35B","#784125",blade+tangent*.042,blade-tangent*.047,new Vector3D(r*.68,0,0),front*.017);
                     foreach(int h in both){
                         var side=cur+new Vector3D(r*.78*h,0,0);
                         Fin(hide,ridge,side+tangent*.043,side-tangent*.055+front*.025,.026,.018);
@@ -163,18 +164,23 @@ partial class Studio {
             }
             headAt=last;headSeat=Here();snout=red?.295:.226;
             if(red)SkyHead(last);else DragonFace(last,.96,hide,ridge,gold,false,false);
-            var rootPoint=path(red?.885:.81);
+            var rootPoint=path(red?.83:.81);
             foreach(int s in both){
                 Joint(rootPoint,new Vector3D(0,1,.29),s*10,s*29,s*59);
-                double length=red?1.18:ice?.628:.74;
-                var elbow=red?P(.501*s,1.017,-.119):P(s*.413,.945,-.119);
+                double length=red?1.36:ice?.628:.74;
+                var elbow=red?P(.63*s,1.177,-.119):P(s*.413,.945,-.119);
                 if(red){
-                    Curve(hide,.078,.024,rootPoint,elbow,P(s*.667,1.119,-.192));
+                    Curve(hide,.078,.024,rootPoint,elbow,P(s*.769,1.259,-.192));
+                    Egg(hide,elbow.X,elbow.Y,elbow.Z,.079,.075,.082);
+                    for(int j=0;j<3;j++){
+                        var a=elbow+new Vector3D(.02*s*j,-.025,.032*j);
+                        Curve(ridge,.027,.001,a,a+new Vector3D(-.064*s,.047,.061),a+new Vector3D(-.101*s,-.042,.125));
+                    }
                     Fin("#FF6753",hide,P(.401*s,.956,-.093),P(.674*s,1.125,-.152),.024,.018);
                     Curve(hide,.044,.001,elbow,P(.459*s,1.055,-.113),P(.54*s,1.11,-.108));
                     Egg(ridge,.306*s,.809,-.086,.092,.073,.092);
                 }
-                var tip=P(s*length,red?1.474:ice?1.315:1.266,-.294);
+                var tip=P(s*length,red?1.419:ice?1.315:1.266,-.294);
                 Curve(hide,.054,.013,rootPoint,elbow,tip);
                 if(crystal){
                     for(int j=0;j<12;j++){
@@ -193,7 +199,7 @@ partial class Studio {
                     var start=tip;
                     for(int j=0;j<5;j++){
                         double q=(j+1)/5.0;
-                        var end=j==4?rootPoint:red?P(s*new[]{1.185,1.049,.768,.456}[j],new[]{.976,.579,.359,.304}[j],-.282+.036*j):P(s*(length*(1-q)+.259),.963-.591*Math.Sin(q*2.41),-.245);
+                        var end=j==4?rootPoint:red?P(s*new[]{1.368,1.135,.814,.426}[j],new[]{1.04,.761,.532,.412}[j],-.282+.036*j):P(s*(length*(1-q)+.259),.963-.591*Math.Sin(q*2.41),-.245);
                         var mid=start+(end-start)*.46+new Vector3D(-.043*s,.086,.029);
                         if(red){
                             var a0=start;var a1=end;var joint=elbow;
@@ -204,7 +210,9 @@ partial class Studio {
                             },.006);
                             Curve(hide,.028,.004,elbow,elbow+(end-elbow)*.41+new Vector3D(.038*s,.072,.022),end);
                             Curve("#FF5149",.007,.001,elbow+Z1*.028,elbow+(end-elbow)*.41+new Vector3D(.038*s,.072,.044),end);
-                            Curve(edge,.022,0,end,end+new Vector3D(.017*s,-.056,.018),end+new Vector3D(.014*s,-.092,.047));
+                            var webbing=Here();
+                            Flex(part,end,X1,.36*j,5,21,29);
+                            Curve(edge,.022,0,end,end+new Vector3D(.017*s,-.056,.018),end+new Vector3D(.014*s,-.092,.047));Sit(webbing);
                         }else{Facet(mem,elbow,start,mid);Facet("#97BBDC",elbow,mid,end);}
                         Rod(hide,elbow,end,.021,.008);
                         Curve(ridge,.012,.008,start,mid,end);start=end;
@@ -251,6 +259,15 @@ partial class Studio {
                 }
             }
             Egg(trim,0,.532,0,.156,.232,.119);
+            if(!phoenix)foreach(int s in both){
+                Egg(brass,.148*s,.674,.011,.147,.152,.136);
+                Loop(sun,P(.208*s,.682,.098),new Vector3D(.58*s,.11,.82),.099,.02,28);
+                for(int j=0;j<4;j++){
+                    var a=P(.045*s,.446+.069*j,.149);
+                    Plate(sun,brass,a-YAxis*.073,a+YAxis*.08+X1*(s*.076),new Vector3D(.073,.017,0),Z1*.045);
+                }
+                Fin(sun,brass,P(.137*s,.461,.057),P(.318*s,.183,.141),.102,.071,.61);
+            }
             for(int j=0;j<6;j++){
                 double w=.103+.012*j,y=.369+.066*j;
                 Fin(shell,trim,P(0,y+.112,.087),P(0,y-.045,.136),w,.054);
@@ -265,31 +282,36 @@ partial class Studio {
             foreach(int s in both){
                 Joint(P(.107*s,.66,0),new Vector3D(.12,1,.29),s*11,s*44,s*75);
                 var elbow=P(.38*s,.841,-.049);
-                var tip=phoenix?P(.787*s,1.31,-.224):P(.961*s,1.411,-.189);
+                var wingBase=Here();var tip=phoenix?P(.787*s,1.31,-.224):P(1.034*s,1.387,-.189);
                 Curve(trim,.076,.026,P(.093*s,.66,0),elbow,tip);
                 if(!phoenix){
                     Plate(sun,brass,elbow,tip,new Vector3D(.052*s,-.057,0),new Vector3D(0,0,.078));
-                    for(int j=0;j<8;j++){
-                        double t=(j+.2)/8;var start=elbow+(tip-elbow)*t+new Vector3D(0,0,.057);
-                        var end=start+new Vector3D((.126+.033*t)*s,-.41+.183*t,.068);
-                        Fin(j%2==0?"#FFDB65":"#E79712","#B6600C",start,end,.069,.037);
-                        Plate("#FFE881",brass,start+Z1*.035,end+Z1*.024,new Vector3D(.029*s,.034,0),Z1*.018);
-                        Rod("#FFF6C5",start+new Vector3D(0,0,.021),end,.008,.001);
-                    }
                     Jewel(elbow+new Vector3D(0,0,.093),.058,brass,sun);
                     Curve(gold,.046,.001,tip,tip+new Vector3D(.103*s,-.085,.024),tip+new Vector3D(.126*s,-.22,.04));
                 }
-                for(int j=0;j<11;j++){
+                if(!phoenix){
+                    // Broad interlocking tiers of articulated gold flight plates.
+                    var spar=Here();
+                    for(int row=0;row<8;row++){
+                        double t=row/7.0;
+                        var hinge=P((.228+.269*t)*s,.601+.311*t,-.101);
+                        Flex(spar.g,hinge,Z1,.35+t*1.14,s*(2.5-t),s*(t-1)*12,-s*(19-8*t));
+                        var end=P((.574+.613*t)*s,.505+.91*t,-.28);
+                        for(int layer=0;layer<3;layer++){
+                            var a=hinge+(end-hinge)*(.274*layer)+Z1*(.073-.016*layer);
+                            var b=hinge+(end-hinge)*(.425+.284*layer)+Z1*(.069-.016*layer);
+                            Sheet(layer==2?"#FFCE4A":"#E99D14",brass,10,9,(u,v)=>a+(b-a)*v+
+                                new Vector3D(.047*s*(2*u-1)*v,(.087-.017*v)*(2*u-1),.027*Math.Sin(Math.PI*u)+.011*Math.Sin(Math.PI*v)),.017);
+                            Curve("#FFE78B",.007,.003,a+YAxis*.058,b+YAxis*.041+X1*(s*.043));
+                        }
+                    }
+                }
+                if(!phoenix)Sit(wingBase);
+                if(phoenix)for(int j=0;j<11;j++){
                     double t=j/10.0;
                     var a=elbow+(tip-elbow)*t;
                     var b=P(s*(.339+(phoenix?.617:.788)*t),.413+.735*t*t,-.28);
-                    if(!phoenix){
-                        var top=a+new Vector3D(.045*s,.043,.009);
-                        Sheet(j%2==0?"#FFD465":"#F9B21D","#9A4912",10,8,(u,v)=>top+(b-top)*v+
-                            new Vector3D((2*u-1)*.067*s*(1-.64*v*v),.028*Math.Sin(3.14*u),.065*Math.Sin(3.14*v)+.033*Math.Sin(3.14*u)),.014);
-                        Curve("#FFF29B",.009,.001,top+Z1*.055,top+(b-top)*.55+Z1*.117,b+Z1*.032);
-                    }
-                    if(phoenix)b+=new Vector3D(s*.059*(j%3),-.088*(j%2),0);
+                    b+=new Vector3D(s*.059*(j%3),-.088*(j%2),0);
                     var web=P(s*(.339+.617*t),.55+.692*t*t,-.295);
                     Facet(phoenix?fire:brass,elbow,tip,web);
                     if(j>0){
@@ -307,11 +329,20 @@ partial class Studio {
                 Egg(gold,.162*s,.64,0,.088,.106,.1);
                 Fin(sun,trim,P(.095*s,.413,.041),P(.241*s,.16,.173),.078,.04);
                 Joint(P(.127*s,.626,0),new Vector3D(1,.17*s,0),6,-38,26);
-                Curve(shell,.046,.023,P(.135*s,.633,.041),P(.257*s,.533,.061),P(.317*s,.449,.203));
-                for(int j=-1;j<2;j++)Rod(sun,P(.31*s,.466,.18),P(.342*s+.041*j,.392,.29),.021,0);
+                var fist=P(.369*s,.485+.045*s,.227);
+                Curve(shell,.052,.034,P(.135*s,.633,.041),P(.298*s,.52,.061),fist);
+                Egg(gold,fist.X,fist.Y,fist.Z,.059,.047,.061);
+                for(int f=-1;f<=1;f++){
+                    var knuckle=fist+new Vector3D(f*.041,0,.034);
+                    Curve(sun,.019,.002,knuckle,knuckle+new Vector3D(.024*s,.018,.064),knuckle+new Vector3D(.019*s,-.068,.107));
+                }
+
                 if(!phoenix){
                     Joint(P(.083*s,.36,0),new Vector3D(1,.19*s,0),s*3,-19*s,34);
-                    Curve(gold,.073,.038,P(.083*s,.358,0),P(.177*s,.231,.081),P(.196*s,.099,-.059),P(.21*s,.023,.046));
+                    var knee=P(.182*s,.205,.117);
+                    Curve(gold,.094,.044,P(.083*s,.358,0),knee,P(.196*s,.099,-.059),P(.21*s,.023,.046));
+                    Egg(sun,knee.X,knee.Y,knee.Z,.083,.086,.084);
+                    Fin(sun,brass,knee+YAxis*.087,knee+new Vector3D(.039*s,-.042,.136),.062,.04);
                     for(int j=-1;j<=1;j++)Rod(sun,P(.21*s,.026,.046),P(.21*s+.059*j,0,.19),.032,0);
                 }
             }
@@ -337,7 +368,7 @@ partial class Studio {
             }
         }
         void Titan(){
-            const string armor="#303C70",shine="#667BB1",core="#12152D";
+            const string armor="#3E4F87",shine="#8295C8",core="#151A35";
             // Faceted abdominal plates and the pointed seal below the sternum.
             Fin(armor,core,P(0,.349,.185),P(0,.104,.176),.173,.066);
             Fin(shine,core,P(0,.304,.236),P(0,.149,.209),.074,.039);
@@ -367,11 +398,17 @@ partial class Studio {
                 Rod(armor,P(.097*s,.242,0),P(.15*s,.029,.041),.108,.066,6);
                 Egg(core,.157*s,.042,.095,.089,.056,.127);
                 Joint(P(s*.204,.742,-.071),new Vector3D(0,1,.2),s*5,s*27,s*47);
-                var high=P(s*.616,1.245,-.256);
-                Sheet(armor,core,14,9,(u,v)=>{
+                var high=P(s*.503,1.341,-.256);
+                Func<double,double,Point3D> vane=(u,v)=>{
                     double w=.175*Math.Sin(Math.PI*v)+.054*v;
-                    return P(s*(.616-.315*v+.116*Math.Sin(3.14*v)+w*(2*u-1)),1.245-1.11*v-.14*Math.Sin(6.28*v)*(1-u),-.251-.041*Math.Sin(3.14*u));
-                },.034);
+                    return P(s*(.503-.159*v+.228*Math.Sin(3.14*v)+w*(2*u-1)),1.341-1.21*v-.14*Math.Sin(6.28*v)*(1-u),-.251-.041*Math.Sin(3.14*u));
+                };
+                Sheet(armor,core,14,9,vane,.034);
+                for(int j=0;j<4;j++){
+                    var rib=new Point3D[12];
+                    for(int i=0;i<rib.Length;i++)rib[i]=vane(.15+.23*j,.085*i)+Z1*.018;
+                    Curve("#5D71B3",.015,.003,rib);
+                }
                 Fin(shine,armor,high,P(.469*s,.472,-.23),.042,.061);
                 for(int j=0;j<4;j++){
                     var a=P(s*(.209+.073*j),.136+.083*j,-.269);
@@ -379,10 +416,12 @@ partial class Studio {
                     Fin(armor,core,high,a,.097,.043);
                 }
                 Joint(P(s*.27,.73,0),new Vector3D(1,.226*s,0),s*3,-41-22*s,37);
-                double extra=s>0?.108:0;
+
                 var shoulder=P(.327*s,.723,0);
-                var elbow=P(.441*s,.47,.104);
-                var hand=P(.426*s,.345+extra,.34);
+                var elbow=P(.49*s,s<0?.684:.481,.134);
+                var hand=P(.509*s,s<0?.727:.374,.415);
+                Tube(armor,.77,shoulder.X,.725,.01,.139,.14,elbow.X,elbow.Y,elbow.Z,.117,.127);
+                Egg(armor,elbow.X,elbow.Y,elbow.Z,.119,.128,.118);
                 Egg(armor,shoulder.X,.727,0,.164,.158,.152);
                 Rod(core,shoulder,elbow,.128,.088,7);
                 var upperArm=Here();Hinge(part,elbow,X1,1.8,-19,34);
@@ -391,9 +430,11 @@ partial class Studio {
                 var forearm=Here();
                 Sit(upperArm);
                 Rod(armor,shoulder,P(.42*s,.831,.015),.157,.195,9);
+                Plate(armor,core,P(.225*s,.798,.014),P(.624*s,.856,.007),YAxis*.079,Z1*.196,.61);
+                Fin(shine,armor,P(.247*s,.82,.16),P(.619*s,.857,.119),.031,.034);
                 for(int j=-1;j<=1;j++){
                     var spike=P((.415+.088*j)*s,.832,.051-.079*j);
-                    Fin(armor,core,spike,spike+new Vector3D(s*(.139+.095*j),.286-.054*j*j,-.078),.063,.052,.23);
+                    Fin(armor,core,spike,spike+new Vector3D(s*(.116+.069*j),j==0?.212:.139,-.078),.063,.052,.23);
                 }
                 Rod(core,shoulder,elbow,.116,.093,10);
                 Sit(forearm);
@@ -401,6 +442,19 @@ partial class Studio {
                 foreach(int v in both)Fin(armor,core,hand,elbow+new Vector3D(.145*s,.038,.101*v),.062,.062);
                 Hinge(part,hand,new Vector3D(1,.25,s*.7),4,-21,46);
                 Block(armor,hand.X,hand.Y-.028,hand.Z+.041,.137,.103,.086);
+                if(s>0){
+                    for(int digit=-1;digit<=2;digit++){
+                        var kn=hand+new Vector3D(.061*digit-.026,.006,.121);
+                        var mid=kn+new Vector3D(.031*digit,-.078,.101);
+                        var end=mid+new Vector3D(-.018,-.095,.019);
+                        Rod(core,kn,mid,.037,.033,8);Rod(armor,kn,mid,.035,.031,8);
+                        Egg(shine,mid.X,mid.Y,mid.Z,.031,.029,.03);
+                        Rod(armor,mid,end,.032,.026,8);
+                        Fin(armor,core,end+YAxis*.023,end-Z1*.064-YAxis*.061,.031,.027);
+                    }
+                    Curve(armor,.052,.024,hand,hand+new Vector3D(-.162,-.021,.096),hand+new Vector3D(-.162,-.122,.18));
+                    continue;
+                }
                 for(int j=-1;j<=2;j++){
                     var knuckle=hand+new Vector3D(.065*j-.028,.009,.118);
                     Block(core,knuckle.X,knuckle.Y,knuckle.Z,.033,.049,.043);

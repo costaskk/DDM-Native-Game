@@ -382,6 +382,7 @@ partial class Studio {
         return pair;
     }
     Model3DGroup Living(int id,out Action<double,double> move){
+        if(ShowStand(id)){move=null;return Group(Stand(id));}
         if(id==400){
             var pair=TwinDragon();
             move=(t,strike)=>pair.pose(new Beat{clock=t,wind=Math.Max(0,-strike),strike=Math.Max(0,strike)});

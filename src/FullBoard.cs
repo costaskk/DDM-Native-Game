@@ -82,8 +82,8 @@ partial class Studio {
             Pill(NetHint(),640);return;
         }
         int total=groups.Count,verb=Cmd(current,0);
-        Button(stage,"▲",396,682,36,26,()=>{sel=Wrap(sel-1,total);choice=0;ArenaDraw();});
-        Button(stage,"▼",396,711,36,26,()=>{sel=Wrap(sel+1,total);choice=0;ArenaDraw();});
+        Button(stage,"▲",396,682,36,26,()=>{walkAim=false;sel=Wrap(sel-1,total);choice=0;ArenaDraw();});
+        Button(stage,"▼",396,711,36,26,()=>{walkAim=false;sel=Wrap(sel+1,total);choice=0;ArenaDraw();});
         Box(stage,440,682,330,55,"#1C3A49",Teal,7);
         string where=Phase==3&&Cmd(current,1)>=0?Coord(Unit(Cmd(current,1),2))+"   ":"";
         Fit(stage,where+(verb==4?"Move to "+Coord(Cmd(current,3)):Msg(current)),454,688,17,White,302);
@@ -93,9 +93,14 @@ partial class Studio {
         if(choices>1){Button(stage,"‹",780,690,34,40,()=>CycleTarget(-1));Button(stage,"›",1006,690,34,40,()=>CycleTarget(1));aim=(choice+1)+" / "+choices+"    "+aim;}
         Center(aim,818,684,184,14,Gold);string estimate=Forecast(current);
         if(target>=0)Center(StatsLine(target),818,703,184,11,Muted);if(estimate!="")Center(estimate.Replace("Estimate   ","").Replace("   •   ","  •  "),786,720,248,12,Teal);
-        Button(stage,"Confirm",1052,684,206,46,()=>Execute(Current),true,true);
-        Center("↑ ↓  Order       ← →  Target       Space  "+(Phase==3?"End turn":Phase==4?(state[11]>0?"Decline":"Take hit"):"Skip")+"       D  Auto       F  All options       Esc  Pause",396,740,862,12,Muted);
-        string words=Msg(-1);if(!string.IsNullOrWhiteSpace(words)&&(!Chronicled||flatBoard))Pill(words,640);
+        if(Phase==3){
+            Button(stage,"End turn",1050,684,99,46,QuickEnd);
+            Button(stage,"Confirm",1155,684,104,46,()=>Execute(Current),true,true);
+        }else Button(stage,"Confirm",1052,684,206,46,()=>Execute(Current),true,true);
+        Center(walkAim?"Arrows / D-pad   Move cursor        Enter / Cross   Move here        Esc / Circle   Cancel":Phase==3?"Q / E  Unit     ↑ ↓  Action     ← →  Target     C / L3  Move     Space / □  End turn     D  Auto     F  Options":"↑ ↓  Order       ← →  Target       Space  "+(Phase==3?"End turn":Phase==4?(state[11]>0?"Decline":"Take hit"):"Skip")+"       D  Auto       F  All options       Esc  Pause",396,740,862,12,Muted);
+        QuickOrders();
+        string words=Msg(-1);
+        if(!string.IsNullOrWhiteSpace(words)&&(!Chronicled||flatBoard))Pill(words,76);
     }
     void Pill(string words,double y){
         if(string.IsNullOrWhiteSpace(words))return;
@@ -117,7 +122,7 @@ partial class Studio {
             Box(stage,x+9,y+9,36,20,"#E30C1928",null,4);Text(stage,"LV "+c.r[3],x+13,y+11,11,Gold,0,true);
             Fit(stage,c.name,x+9,y+102,13,on?Teal:White,136);
             if(on){Box(stage,x+121,y+9,24,24,Teal,null,12);Center("✓",x+121,y+11,24,15,Dark);}
-            if(used){Box(stage,x,y,153,129,"#D2071020",null,9);Center(state[idx+7+i]==1?"In play":"Graveyard",x,y+52,153,16,Muted);}
+            if(used){Box(stage,x,y,153,129,"#D2071020",null,9);Center(state[idx+7+i]==1?"In play":state[idx+7+i]==3?"Banished":"Graveyard",x,y+52,153,16,Muted);}
             var hit=Box(stage,x,y,153,129,"Transparent");hit.Cursor=Cursors.Hand;hit.ToolTip=c.name+"\n"+c.Stats+"\n"+Rules(id);
             hit.MouseLeftButtonUp+=(s,e)=>ToggleDie(j);
         }
@@ -148,8 +153,9 @@ partial class Studio {
             Center(NativeCrests[j],x,631,57,11,CrestsInk[j]);
         }
         
-        Glyph(stage,"X",30,705,"Select");Glyph(stage,"S",138,705,"Roll");Glyph(stage,"T",232,705,"Auto");Glyph(stage,"O",330,705,"Pause");
-        Text(stage,"Arrows  Browse     Enter  Select     Space  Roll     D  Automatic     F  Board",620,709,14,Muted,632).TextAlignment=TextAlignment.Right;
+        FocusBar();
+        Glyph(stage,"X",30,720,"Select");Glyph(stage,"S",138,720,"Roll");Glyph(stage,"T",232,720,"Auto");Glyph(stage,"O",330,720,"Pause");
+        Text(stage,"Q / E  or  L1 / R1   Priority      1–7   Pick      Space   Roll      D   Auto roll      F   Board",476,726,14,Muted,776).TextAlignment=TextAlignment.Right;
     }
     // Four gilded posts with a lit stone, and corner inlays, finish the edge of the table.
     static readonly Dictionary<string,Model3DGroup> trims=new Dictionary<string,Model3DGroup>();

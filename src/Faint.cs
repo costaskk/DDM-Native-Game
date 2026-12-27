@@ -32,7 +32,7 @@ partial class Studio {
                     long key=(long)Math.Floor((x+.35*y)/cell+400)<<40|(long)Math.Floor((y-.30*z+.2*x)/cell+400)<<20|(long)Math.Floor((z+.25*x)/cell+400);int b;
                     if(!bits.TryGetValue(key,out b)){bits[key]=b=sum.Count;sum.Add(new Vector3D());many.Add(0);}
                     sum[b]+=new Vector3D(x,y,z);many[b]++;
-                    for(int j=0;j<3;j++){int v=pile.ids[i+j],k;long own=(long)v<<24|(long)b;if(!map.TryGetValue(own,out k)){map[own]=k=pts.Count;pts.Add(pile.p[v]);uv.Add(pile.uv[v]);normal.Add(pile.n[v]);bit.Add(b);}ids.Add(k);}
+                    for(int j=0;j<3;j++){int v=pile.ids[i+j],k;long own=((long)v<<24)|(uint)b;if(!map.TryGetValue(own,out k)){map[own]=k=pts.Count;pts.Add(pile.p[v]);uv.Add(pile.uv[v]);normal.Add(pile.n[v]);bit.Add(b);}ids.Add(k);}
                 }
                 var mesh=new MeshGeometry3D{Positions=new Point3DCollection(pts),Normals=new Vector3DCollection(normal),TextureCoordinates=new PointCollection(uv),TriangleIndices=new Int32Collection(ids)};
                 var skin=q.Key;var glaze=skin;

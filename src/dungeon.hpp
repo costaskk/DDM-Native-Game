@@ -515,6 +515,8 @@ struct Game {
         v = std::clamp(v + n, 0, 99);
     }
     void roll(int mask);
+    int matchRoll(const ddm::Roll &values) const;
+    void rollOdds(int *scores) const;
     void layouts();
     void enter(int i);
     void moves(int i);

@@ -19,13 +19,14 @@ partial class Studio {
         215,216,217,218,219,220,256,257,258
     };
     bool Original(int id){return FindCard(id).mesh||faithfulModels.Contains(id);}
-    string OriginText(int id){return Original(id)?"ORIGINAL MODEL":"AI INTERPRETATION";}
+    string OriginText(int id){return HasStand(id)?(ShowStand(id)?"MOD STANDEE":"REBUILT 3D"):Original(id)?"ORIGINAL MODEL":"AI INTERPRETATION";}
     string OriginInk(int id){return Original(id)?Gold:Violet;}
-    string OriginNote(int id){return FindCard(id).mesh?"Supplied with the Workshop files.":id==55||id==334||id==34?"Adapted from a Workshop mesh.":faithfulModels.Contains(id)?"Rebuilt from the supplied artwork.":FindCard(id).r[4]=="Item"?"Item designed by AI from the die's name and effect.":"Designed by AI from the die's name, type and ability.";}
+    string OriginNote(int id){return ShowStand(id)?"Illustrated tabletop figure from the mod.":id==171?"Dark Magician mesh adapted for Black Chaos.":FindCard(id).mesh?"Supplied with the Workshop files.":id==55||id==334||id==34?"Adapted from a Workshop mesh.":faithfulModels.Contains(id)?"Rebuilt from the supplied artwork.":FindCard(id).r[4]=="Item"?"Item designed by AI from the die's name and effect.":"Designed by AI from the die's name, type and ability.";}
     static bool artLists; // false shows the 3D models, true the card artwork
     // List tile: the live 3D figure, or the artwork when asked for.
     void Pictured(int id,double x,double y,double w,double h,int radius,Panel into=null){
         if(FindCard(id)==null||artLists){if(into==null)Face(id,x,y,w,h,radius);return;}
+        if(ShowStand(id)){Pic(into??stage,StandPath(id),x,y,w,h).IsHitTestVisible=false;return;}
         MiniView(into??stage,id,x,y,w,h,radius);
     }
     void OriginChip(int id,double x,double y,bool full=false,Panel into=null){
@@ -185,12 +186,12 @@ partial class Studio {
         if(testing)return;
         try{
             if(!File.Exists(LookFile))return;
-            foreach(var line in File.ReadAllLines(LookFile)){var q=line.Split('=');if(q.Length!=2)continue;bool on=q[1]=="1";if(q[0]=="artwork")artLists=on;if(q[0]=="fullboard")fullView=on;if(q[0]=="sharpcpu")sharpCpu=on;if(q[0]=="anime")anime=on;int pick;if(q[0]=="voices"&&int.TryParse(q[1],out pick)&&pick>=0&&pick<3)callMode=pick;if(q[0]=="language"&&int.TryParse(q[1],out pick)&&pick>=0&&pick<4)speechLanguage=pick;}
+            foreach(var line in File.ReadAllLines(LookFile)){var q=line.Split('=');if(q.Length!=2)continue;bool on=q[1]=="1";if(q[0]=="standees")foreach(int s in standIds)if(q[1].Split(',').Contains(s.ToString()))standPrefs.Add(s);if(q[0]=="artwork")artLists=on;if(q[0]=="fullboard")fullView=on;if(q[0]=="sharpcpu")sharpCpu=on;if(q[0]=="anime")anime=on;int pick;if(q[0]=="voices"&&int.TryParse(q[1],out pick)&&pick>=0&&pick<3)callMode=pick;if(q[0]=="language"&&int.TryParse(q[1],out pick)&&pick>=0&&pick<4)speechLanguage=pick;}
         }catch(IOException){}catch(UnauthorizedAccessException){}
     }
     void SaveLook(){
         if(testing)return;
-        try{Directory.CreateDirectory("Saves");File.WriteAllLines(LookFile,new[]{"artwork="+(artLists?1:0),"fullboard="+(fullView?1:0),"fullscreen="+(wholeScreen?1:0),"sharpcpu="+(sharpCpu?1:0),"anime="+(anime?1:0),"voices="+callMode,"language="+speechLanguage});}
+        try{Directory.CreateDirectory("Saves");File.WriteAllLines(LookFile,new[]{"standees="+string.Join(",",standPrefs.OrderBy(s=>s)),"artwork="+(artLists?1:0),"fullboard="+(fullView?1:0),"fullscreen="+(wholeScreen?1:0),"sharpcpu="+(sharpCpu?1:0),"anime="+(anime?1:0),"voices="+callMode,"language="+speechLanguage});}
         catch(IOException){}catch(UnauthorizedAccessException){}
     }
 }

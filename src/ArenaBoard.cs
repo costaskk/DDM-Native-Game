@@ -50,6 +50,7 @@ partial class Studio {
         var ghost=new HashSet<int>();var targets=new HashSet<int>();
         if(Phase==2){ghost.UnionWith(netPreview);pos=Anchor;}
         if(Phase==3||Phase==5||Phase==2)foreach(int j in Phase==2?groups.Select(g=>g[0]):groups[sel])targets.Add(Cmd(j,3));
+        DirectTargets(targets);
         Box(stage,BX-6,BY-6,Tile*19+10,Tile*13+10,"#060D19","#4B607B",9);
         for(int i=0;i<19;i++)Center(((char)('A'+i)).ToString(),BX+Tile*i,BY-19,Tile,11,Muted);
         for(int i=0;i<13;i++)Center((i+1).ToString(),BX-32,BY+Tile*i+13,26,12,Muted);
@@ -78,7 +79,8 @@ partial class Studio {
                 if(Sphere(k)){
                     Ring(stage,x+21,y+21,13,Gold,6);
                     Ring(stage,x+21,y+21,5,Gold,3);
-                }else Face(Unit(k,0),x+4,y+4,35,34,4);
+                }else if(ShowStand(Unit(k,0)))Pic(stage,StandPath(Unit(k,0)),x+2,y+2,39,39);
+                else Face(Unit(k,0),x+4,y+4,35,34,4);
                 Box(stage,x+18,y+26,24,16,"#F0061120",null,4);
                 Center(Unit(k,3).ToString(),x+18,y+25,24,11,accent);
                 if(Unit(k,8)==1||Unit(k,9)==1){
@@ -126,14 +128,19 @@ partial class Studio {
             if(on){Box(stage,x+85,y+5,21,21,Teal,null,12);Center("✓",x+85,y+5,21,14,Dark);}
             if(used){
                 Box(stage,x,y,111,85,"#DA071020",null,6);
-                Center(state[idx+7+i]==1?"In play":"Graveyard",x,y+29,111,14,Muted);
+                Center(state[idx+7+i]==1?"In play":state[idx+7+i]==3?"Banished":"Graveyard",x,y+29,111,14,Muted);
             }
             var hit=Box(stage,x,y,111,85,"Transparent");hit.Cursor=Cursors.Hand;
             hit.ToolTip=c.name+"\n"+c.Stats+"\n"+Rules(id)+"\n"+string.Join("    ",c.r[10].Split(','));
             hit.MouseLeftButtonUp+=(s,e)=>{if(!CPU)ToggleDie(j);};
         }
         Button(stage,CPU?"Choosing dice…":"Roll     "+n+" / 3",905,607,347,49,()=>{if(!CPU)ToggleDie(15);},rollCursor==15,n==3);
-        if(rollCursor<15){
+        if(rollScores!=null){
+            Button(stage,"‹ Q",905,666,46,33,()=>ChooseFocus(Priority-1));
+            Button(stage,focusNames[Priority]+"    ·    Best three",958,666,239,33,()=>ChooseFocus(Priority),!customRoll);
+            Button(stage,"E ›",1204,666,47,33,()=>ChooseFocus(Priority+1));
+            Center(RollEstimate(),904,706,348,13,Teal);
+        }else if(rollCursor<15){
             var c=FindCard(deck[side*15+rollCursor]);Fit(stage,c.name+"    •    "+c.Stats,905,670,13,Teal,350);
             Text(stage,string.Join("  ",c.r[10].Split(',')),905,695,13,Muted,350);
         }else Text(stage,"Clear a checked die to replace it. Match two Summon faces of the same level.",905,673,15,Muted,347);
@@ -184,8 +191,8 @@ partial class Studio {
         int total=groups.Count,start=Math.Max(0,Math.Min(sel-2,total-5));
         string caption=Cmd(current,0)==21||Cmd(current,0)==22?"PROTECT OR PASS":"COMMANDS";
         Fit(stage,caption+"     /     "+(sel+1)+" of "+total,905,335,13,Muted,254);
-        Button(stage,"▲",1165,328,40,29,()=>{if(!CPU){sel=Wrap(sel-1,total);choice=0;ArenaDraw();}});
-        Button(stage,"▼",1210,328,40,29,()=>{if(!CPU){sel=Wrap(sel+1,total);choice=0;ArenaDraw();}});
+        Button(stage,"▲",1165,328,40,29,()=>{if(!CPU){walkAim=false;sel=Wrap(sel-1,total);choice=0;ArenaDraw();}});
+        Button(stage,"▼",1210,328,40,29,()=>{if(!CPU){walkAim=false;sel=Wrap(sel+1,total);choice=0;ArenaDraw();}});
         for(int j=start;j<Math.Min(total,start+5);j++){
             int row=j,cmd=j==sel?current:groups[j][0],y=366+46*(j-start),actor=Cmd(cmd,1);
             bool on=j==sel;
@@ -208,7 +215,10 @@ partial class Studio {
         string estimate=Forecast(current);
         if(target>=0)Center(Coord(pos)+"     "+StatsLine(target),905,estimate==""?644:638,347,14,Muted);
         if(estimate!="")Center(estimate,905,656,347,14,Teal);
-        Button(stage,CPU?"Thinking…":"Confirm",905,678,346,50,()=>{if(!CPU)Execute(Current);},true,!CPU);
+        if(Phase==3&&!CPU){
+            Button(stage,"End turn  ·  Space",905,678,168,48,QuickEnd);
+            Button(stage,"Confirm",1081,678,170,48,()=>Execute(Current),true,true);
+        }else Button(stage,CPU?"Thinking…":"Confirm",905,678,346,50,()=>{if(!CPU)Execute(Current);},true,!CPU);
     }
     void ArenaDraw(){
         // The battle theme holds until the last strike has landed. One heart left on either side raises the stakes.
@@ -235,7 +245,7 @@ partial class Studio {
         }else{
         Glyph(stage,"X",31,720,"Select");Glyph(stage,"O",142,720,Phase==2?"Back":"Pause");Glyph(stage,"T",252,720,"Auto action");
         Glyph(stage,"S",405,720,Phase==0?"Roll":Phase==3?"End turn":Phase==2?"Back":Phase==4?(state[11]>0?"Decline":"Take hit"):"Skip");
-        Text(stage,"↑ ↓   Browse     ← →   Target     D   Auto     V   View",528,724,14,Muted);
+        Text(stage,Phase==0?"Q / E   Priority     D   Auto roll":Phase==3?(walkAim?"D-pad   Move      Enter   Confirm      Esc   Cancel":"Q / E   Unit     ← →   Target     C / L3   Move"):"↑ ↓   Browse     ← →   Target     D   Auto",528,724,14,Muted);
         }
         Overlay();
     }

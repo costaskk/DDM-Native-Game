@@ -58,3 +58,19 @@ The level bags in 1953607128 give several six-face layouts per level. They do no
 | 397 | Lemon Magician Girl | master073 | girl2009 | 1 | Game | Spend 3 Trap to redirect an attack to another eligible ally. Add 2 Magic to weaken the attacker by 10 ATK this turn. |
 | 398 | Berry Magician Girl | master074 | girl2008 | 1 | Game | Spend 2 Trap to redirect an incoming attack to another eligible ally. Pay 3 Trap to negate an opposing ability targeting Berry. |
 | 399 | Dark Magician Girl (B.L.A.C.K.) | master075 | girl2014 | 3 | Game | Spend 6 Magic for +10 ATK and DEF this turn per fallen Spellcaster in your pool. Or trade 2 Magic for 1 Trap or vice versa. |
+
+## Illustrated figures and reconstructed models
+
+The eight JSON saves contain 1,176 mesh or bundle references. The nine figures below use separate Figurine_Custom image records. These pictures are the mod standees, with no freestanding 3D mesh found for these names. Game/Prints holds byte copies. The animated versions were sculpted against the pictures. For Magician of Black Chaos the native renderer also fits the mesh and face texture of Dark Magician #32 to a new rig.
+
+| Die | Source label | Workshop save containing this image | Artwork SHA-256 |
+|---|---|---|---|
+| 36 | LV3 Curse of Dragon | 2471619022, 2512294180, 2995818817, 3032191543, 401621809 | 30becba0aa93deefacd7d6e617e65695717cd25090b6d8df223a0dc5b95b8d1d |
+| 124 | LV4 Sanga of the Thunder | 2471619022, 2512294180, 2995818817, 3032191543, 401621809 | a99806f3b4e7cc9e7d4eda791c4ff93f2027f68a045320bb689f0cfaefc76431 |
+| 125 | LV4 Kazejin | 2471619022, 3032191543, 401621809 | 7e02220f7df20266e26b075565ab9c37e171fd362b16556ee3c69eed58738112 |
+| 126 | LV4 Suijin | 2471619022, 3032191543, 401621809 | 5af53263ffb2acc670b2e33b4aad671265c4265277a8c2c29a13dc37df59b98b |
+| 127 | LV4 Gate Guardian | 2471619022, 3032191543, 401621809 | d6d5cb16a233f229f1b425755efcbfc056084363a3e97b0ba80230d59e5277c7 |
+| 171 | LV4 Magician of Black Chaos | 2471619022, 2512294180, 2995818817, 3032191543, 401621809 | 47b554e119ef0e45167aa273b62b24a963f6d759cac13d215e3b3d40028a158d |
+| 243 | Slifer the Sky Dragon | 3032191543, 401621809 | b1d32e0d31aa5a254ac811293f62fa552e24cd802777b6395550bc479a293f67 |
+| 244 | Obelisk the Tormenter | 3032191543, 401621809 | 4085b821b154e49c45ae8200562cb2eccfc1d16aef89acebdc5e04c528060689 |
+| 245 | Winged Dragon of Ra | 3032191543, 401621809 | a649cbadffe4ea286109edf03dc4b242b68a87f5e3f23cd442021223ae230af6 |

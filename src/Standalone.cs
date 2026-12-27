@@ -23,6 +23,9 @@ partial class Studio : Window {
         Content=new Viewbox{Child=stage};
         KeyDown+=(s,e)=>{
             if(WindowKeys(e)||Typing)return;
+            if(!e.IsRepeat&&e.Key>=Key.D1&&e.Key<=Key.D7&&!setup&&!home&&!inspecting&&!paused&&opening==null&&!InStory&&!InShot&&Phase==0&&!CPU){
+                e.Handled=true;ChooseFocus((int)e.Key-(int)Key.D1);return;
+            }
             var keys=new[]{Key.Enter,Key.Escape,Key.Space,Key.D,Key.V,Key.F,Key.P,Key.C,Key.M,Key.Q,Key.E,Key.Up,Key.Down,Key.Left,Key.Right};
             int k=Array.IndexOf(keys,e.Key);
             if(k>=0){e.Handled=true;if(!e.IsRepeat||k>=11)ArenaKeys(1<<k);}
@@ -91,6 +94,7 @@ partial class Studio : Window {
             if(args.Contains("--arena-test")){var test=new Studio();test.ArenaTest(!args.Contains("core"));return 0;}
             // Lab strip: --film attacker target mode. Eight evenly chosen instants go to ../lab/film-*.png.
             if(Environment.GetEnvironmentVariable("DDM_ANIME")=="1")Studio.anime=true;
+            if(args.Contains("--flow-check")){new Studio{testing=true}.FlowProof();return 0;}
             if(args.Contains("--motion-check")){new Studio{testing=true}.MotionChecks();return 0;}
             if(args.Contains("--film")){var view=new Studio{testing=true};int q=Array.IndexOf(args,"--film");view.FilmStrip(int.Parse(args[q+1]),int.Parse(args[q+2]),args[q+3]);return 0;}
             // Lab only: a real window plays both sides with live timing. --live seconds seed pictures(0/1). No saves are touched.

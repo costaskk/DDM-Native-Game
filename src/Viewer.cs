@@ -25,10 +25,13 @@ partial class Studio {
         inspecting=true;FrameFigure(id);ViewerDraw();
     }
     void FrameFigure(int id){
-        displayYaw=id==35?21:id==351?18:-24;
+        displayYaw=ShowStand(id)?-9:id==35?21:id==351?18:-24;
         displayScale=id==35||id==351?1.14:1;
     }
     void ViewKeys(int keys){
+        if((keys&16)!=0&&HasStand(libraryIDs[displayIndex])){
+            int target=libraryIDs[displayIndex];if(!standPrefs.Remove(target))standPrefs.Add(target);FrameFigure(libraryIDs[displayIndex]);SaveLook();ViewerDraw();return;
+        }
         if((keys&16)!=0&&libraryIDs[displayIndex]>=371){
             printGuest=printGuest==libraryIDs[displayIndex]?0:libraryIDs[displayIndex];ViewerDraw();return;
         }
@@ -99,6 +102,10 @@ partial class Studio {
         }
         scene.Children.Add(Node(Plinth(0),0,-.165,0,.91));scene.Children.Add(displayBody);view.Set(scene);
         Text(stage,"ITS DIE",1050,438,11,Gold,140,true).TextAlignment=TextAlignment.Center;DieView(stage,card,1050,450,140);
+        if(HasStand(id)){
+            Button(stage,ShowStand(id)?"Use 3D model   V":"Use standee   V",504,30,209,43,()=>ViewKeys(16));
+            Fit(stage,ShowStand(id)?"TABLETOP   /   MOD STANDEE":"ANIMATED   /   3D",730,44,13,Gold,345);
+        }
         if(id>=371){
             bool printed=printGuest==id;
             if(printed){
